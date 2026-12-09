@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Providers;
+
+use App\Listeners\LogAuthenticationActivity;
+use App\Settings\LocalizationSettings;
+use App\Settings\SystemSettings;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        // Load global helpers
+        if (file_exists(app_path('helpers.php'))) {
+            require_once app_path('helpers.php');
+        }
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // Implicitly grant 'super-admin' role all permissions
+        Gate::before(function ($user, $ability) {
+            return $user->hasRole('super-admin') ? true : null;
+        });
+
+        // Audit Logging for Authentication
+        Event::listen(Login::class, [LogAuthenticationActivity::class, 'handleLogin']);
+        Event::listen(Logout::class, [LogAuthenticationActivity::class, 'handleLogout']);
+
+        // Bind Localization and System Settings dynamically
+        $this->bootDynamicSettings();
+
+        // Register Global Blade Directives
+        $this->registerBladeDirectives();
+    }
+
+    /**
+     * Apply settings from database into runtime configs and Carbon.
+     */
+    protected function bootDynamicSettings(): void
+    {
+        try {
+            if (!Schema::hasTable('settings')) {
+                return;
+            }
+
+            // 1. Web & White Label Branding Settings
+            $website = app(\App\Settings\WebSettings::class);
+            $branding = app(\App\Settings\AdminBrandingSettings::class);
+
+            $adminAppName = !empty($branding->app_name) ? $branding->app_name : config('app.name');
+            config(['app.name' => $adminAppName]);
+
+            view()->share('website', $website);
+            view()->share('branding', $branding);
+
+            // 2. Regional & Localization Settings
+            $localization = app(LocalizationSettings::class);
+
+            if (!empty($localization->timezone)) {
+                config(['app.timezone' => $localization->timezone]);
+                date_default_timezone_set($localization->timezone);
+            }
+
+            if (!empty($localization->default_locale)) {
+                app()->setLocale($localization->default_locale);
+                Carbon::setLocale($localization->default_locale);
+            }
+
+            if (!empty($localization->first_day_of_week)) {
+                Carbon::setWeekStartsAt(
+                    $localization->first_day_of_week === 'sunday'
+                        ? CarbonInterface::SUNDAY
+                        : CarbonInterface::MONDAY
+                );
+            }
+
+            // 3. System & Maintenance Settings
+            $system = app(SystemSettings::class);
+            view()->share('system', $system);
+
+            if (isset($system->session_lifetime) && $system->session_lifetime > 0) {
+                config(['session.lifetime' => (int) $system->session_lifetime]);
+            }
+
+            if (isset($system->enable_activity_log)) {
+                config(['activitylog.enabled' => (bool) $system->enable_activity_log]);
+            }
+
+            if (!empty($system->force_https)) {
+                URL::forceScheme('https');
+            }
+        } catch (\Throwable $e) {
+            // Gracefully ignore during initial migrations or testing before settings table exists
+        }
+    }
+
+    /**
+     * Register blade directives for formatting.
+     */
+    protected function registerBladeDirectives(): void
+    {
+        Blade::directive('formatDate', function ($expression) {
+            return "<?php echo \App\Support\FormatHelper::date({$expression}); ?>";
+        });
+
+        Blade::directive('formatTime', function ($expression) {
+            return "<?php echo \App\Support\FormatHelper::time({$expression}); ?>";
+        });
+
+        Blade::directive('formatDateTime', function ($expression) {
+            return "<?php echo \App\Support\FormatHelper::datetime({$expression}); ?>";
+        });
+
+        Blade::directive('formatCurrency', function ($expression) {
+            return "<?php echo \App\Support\FormatHelper::currency({$expression}); ?>";
+        });
+    }
+}

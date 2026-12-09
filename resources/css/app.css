@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+@import 'tom-select/dist/css/tom-select.default.css';
+@import 'gridjs/dist/theme/mermaid.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source "../**/*.blade.php";
+@source "../**/*.js";
+@source "../**/*.vue";
+
+@theme {
+    --font-sans: 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-brand-cyan: #00B7FF;
+    --color-brand-coral: #FF8383;
+    --color-brand-primary: #00B7FF;
+    --color-brand-secondary: #FF8383;
+}

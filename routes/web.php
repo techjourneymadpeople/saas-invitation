@@ -1,0 +1,168 @@
+<?php
+
+use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\ArticleController;
+use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\LeadController;
+use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\PermissionController;
+use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VisitorReportController;
+use Illuminate\Support\Facades\Route;
+
+// Halaman Awal / Landing Page
+Route::get('/', function () {
+    $stats = [
+        'articles_count' => \App\Models\Article::where('status', 'published')->count(),
+        'media_count' => \App\Models\MediaFile::count(),
+        'users_count' => \App\Models\User::count(),
+        'leads_count' => \App\Models\Lead::count(),
+    ];
+
+    return view('welcome', compact('stats'));
+})->name('home');
+
+// Admin Panel Routes (Protected by Auth)
+Route::prefix('admin')->middleware(['auth'])->group(function () {
+    Route::get('/', function () {
+        return redirect()->route('admin.dashboard');
+    });
+
+    Route::get('/dashboard', function () {
+        return view('admin.dashboard');
+    })->middleware(['role_or_permission:super-admin|dashboard-access'])->name('admin.dashboard');
+
+    // Pusat Notifikasi (Database Channel)
+    Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount'])->name('admin.notifications.unread-count');
+    Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('admin.notifications.mark-all-read');
+    Route::delete('notifications/clear-read', [NotificationController::class, 'clearRead'])->name('admin.notifications.clear-read');
+    Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('admin.notifications.read');
+    Route::delete('notifications/{id}', [NotificationController::class, 'destroy'])->name('admin.notifications.destroy');
+    Route::get('notifications', [NotificationController::class, 'index'])->name('admin.notifications.index');
+
+    // Profil Pengguna (Edit Profile)
+    Route::get('profile', [ProfileController::class, 'edit'])->name('admin.profile.edit');
+    Route::put('profile', [ProfileController::class, 'update'])->name('admin.profile.update');
+    Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('admin.profile.password.update');
+
+    // Laporan Leads (Prospek / Inquiries)
+    Route::get('leads/export', [LeadController::class, 'export'])
+        ->middleware(['role_or_permission:super-admin|lead-export|lead-access'])
+        ->name('admin.leads.export');
+    Route::get('leads/{lead}', [LeadController::class, 'show'])
+        ->middleware(['role_or_permission:super-admin|lead-detail|lead-access'])
+        ->name('admin.leads.show');
+    Route::put('leads/{lead}', [LeadController::class, 'update'])
+        ->middleware(['role_or_permission:super-admin|lead-update|lead-access'])
+        ->name('admin.leads.update');
+    Route::delete('leads/{lead}', [LeadController::class, 'destroy'])
+        ->middleware(['role_or_permission:super-admin|lead-delete|lead-access'])
+        ->name('admin.leads.destroy');
+    Route::get('leads', [LeadController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|lead-access'])
+        ->name('admin.leads.index');
+
+    // Laporan Visitor (Google Analytics 4)
+    Route::get('visitors', [VisitorReportController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|visitor-access'])
+        ->name('admin.visitors.index');
+    Route::post('visitors/refresh', [VisitorReportController::class, 'refresh'])
+        ->middleware(['role_or_permission:super-admin|visitor-refresh|visitor-access'])
+        ->name('admin.visitors.refresh');
+
+    // Manajemen Pengguna (CRUD)
+    Route::resource('users', UserController::class)
+        ->middleware(['role_or_permission:super-admin|user-access'])
+        ->names('admin.users');
+
+    // Manajemen Peran (Roles) & Matriks Hak Akses
+    Route::get('roles/matrix', [RoleController::class, 'matrix'])
+        ->middleware(['role_or_permission:super-admin|role-matrix|role-access'])
+        ->name('admin.roles.matrix');
+    Route::post('roles/matrix', [RoleController::class, 'updateMatrix'])
+        ->middleware(['role_or_permission:super-admin|role-matrix|role-access'])
+        ->name('admin.roles.matrix.update');
+    Route::resource('roles', RoleController::class)
+        ->middleware(['role_or_permission:super-admin|role-access'])
+        ->names('admin.roles');
+
+    // Manajemen Hak Akses (Permissions)
+    Route::resource('permissions', PermissionController::class)
+        ->middleware(['role_or_permission:super-admin|permission-access|role-access'])
+        ->names('admin.permissions');
+
+    // Manajemen Menu (CRUD)
+    Route::resource('menus', MenuController::class)
+        ->middleware(['role_or_permission:super-admin|menu-access'])
+        ->names('admin.menus');
+
+    // Manajemen Artikel & Kategori (Blog & SEO)
+    Route::resource('categories', CategoryController::class)
+        ->middleware(['role_or_permission:super-admin|category-access'])
+        ->names('admin.categories');
+    Route::resource('articles', ArticleController::class)
+        ->middleware(['role_or_permission:super-admin|article-access'])
+        ->names('admin.articles');
+
+    // Media Library (CRUD & Modal API)
+    Route::get('media/api', [MediaController::class, 'apiList'])
+        ->middleware(['role_or_permission:super-admin|media-access'])
+        ->name('admin.media.api');
+    Route::post('media/bulk-destroy', [MediaController::class, 'bulkDestroy'])
+        ->middleware(['role_or_permission:super-admin|media-delete|media-access'])
+        ->name('admin.media.bulk-destroy');
+    Route::resource('media', MediaController::class)
+        ->middleware(['role_or_permission:super-admin|media-access'])
+        ->names('admin.media');
+
+    // Pengaturan Web (Spatie Settings)
+    Route::get('settings', [SettingController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|setting-access'])
+        ->name('admin.settings.index');
+    Route::put('settings/web', [SettingController::class, 'updateWeb'])
+        ->middleware(['role_or_permission:super-admin|setting-update|setting-access'])
+        ->name('admin.settings.web.update');
+    Route::put('settings/localization', [SettingController::class, 'updateLocalization'])
+        ->middleware(['role_or_permission:super-admin|setting-update|setting-access'])
+        ->name('admin.settings.localization.update');
+    Route::put('settings/system', [SettingController::class, 'updateSystem'])
+        ->middleware(['role_or_permission:super-admin|setting-update|setting-access'])
+        ->name('admin.settings.system.update');
+    Route::put('settings/branding', [SettingController::class, 'updateBranding'])
+        ->middleware(['role_or_permission:super-admin|setting-update|setting-access'])
+        ->name('admin.settings.branding.update');
+    Route::post('settings/clear-cache', [SettingController::class, 'clearCache'])
+        ->middleware(['role_or_permission:super-admin|setting-cache-clear|setting-access'])
+        ->name('admin.settings.cache.clear');
+
+    // Audit Activity Log
+    Route::delete('activity-logs/clear', [ActivityLogController::class, 'clear'])
+        ->middleware(['role_or_permission:super-admin|activity-log-clear|activity-log-delete'])
+        ->name('admin.activity-logs.clear');
+    Route::get('activity-logs/{activity}', [ActivityLogController::class, 'show'])
+        ->middleware(['role_or_permission:super-admin|activity-log-detail|activity-log-access'])
+        ->name('admin.activity-logs.show');
+    Route::get('activity-logs', [ActivityLogController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|activity-log-access'])
+        ->name('admin.activity-logs.index');
+
+    // Backup Database & Assets
+    Route::get('backups', [BackupController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|backup-access'])
+        ->name('admin.backups.index');
+    Route::post('backups', [BackupController::class, 'create'])
+        ->middleware(['role_or_permission:super-admin|backup-create|backup-access'])
+        ->name('admin.backups.create');
+    Route::get('backups/download/{fileName}', [BackupController::class, 'download'])
+        ->middleware(['role_or_permission:super-admin|backup-download|backup-access'])
+        ->name('admin.backups.download');
+    Route::delete('backups/{fileName}', [BackupController::class, 'destroy'])
+        ->middleware(['role_or_permission:super-admin|backup-delete|backup-access'])
+        ->name('admin.backups.destroy');
+});
