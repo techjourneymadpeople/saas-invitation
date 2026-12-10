@@ -49,6 +49,11 @@ class SystemSettings extends Settings
 
     public string $active_storage_disk;
 
+    // 2.3 Retensi Data Tamu
+    public int $guest_retention_days;
+
+    public int $guest_retention_warning_days;
+
     public static function group(): string
     {
         return 'system';
