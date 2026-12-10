@@ -3,15 +3,20 @@
 namespace App\Http\Controllers\App;
 
 use App\Enums\InviteStatus;
+use App\Exports\GuestsExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\StoreGuestRequest;
 use App\Http\Requests\App\UpdateGuestRequest;
 use App\Models\Event;
 use App\Models\Guest;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class GuestController extends Controller
 {
@@ -101,5 +106,39 @@ class GuestController extends Controller
         return redirect()
             ->route('app.events.guests.index', $event)
             ->with('success', 'Tamu berhasil dihapus.');
+    }
+
+    public function exportExcel(Event $event): BinaryFileResponse
+    {
+        Gate::authorize('view', $event);
+        if (! request()->user()?->can('guest-export')) {
+            abort(403);
+        }
+
+        $event->load('primaryInvitation');
+        $invitationSlug = $event->primaryInvitation?->slug ?: $event->slug;
+        $fileName = 'tamu-'.$event->slug.'-'.now()->format('Ymd-His').'.xlsx';
+
+        return Excel::download(new GuestsExport($event, $invitationSlug), $fileName);
+    }
+
+    public function exportPdf(Event $event): Response
+    {
+        Gate::authorize('view', $event);
+        if (! request()->user()?->can('guest-export')) {
+            abort(403);
+        }
+
+        $event->load('primaryInvitation');
+        $invitationSlug = $event->primaryInvitation?->slug ?: $event->slug;
+        $guests = $event->guests()->with('category')->orderBy('name')->get();
+
+        $pdf = Pdf::loadView('app.guests.pdf', [
+            'event' => $event,
+            'guests' => $guests,
+            'invitationSlug' => $invitationSlug,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('tamu-'.$event->slug.'-'.now()->format('Ymd-His').'.pdf');
     }
 }

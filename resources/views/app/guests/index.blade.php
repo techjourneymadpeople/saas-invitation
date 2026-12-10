@@ -4,9 +4,20 @@
         subtitle="Kelola kategori tamu, data tamu, dan bagikan link undangan personal."
     >
         <x-slot:actions>
-            <x-button href="{{ route('app.events.show', $event) }}" variant="secondary" size="sm">
-                &larr; Detail Acara
-            </x-button>
+            <div class="flex flex-wrap items-center gap-2">
+                <x-button href="{{ route('app.events.guests.import.index', $event) }}" variant="primary" size="sm">
+                    Import CSV/XLSX
+                </x-button>
+                <x-button href="{{ route('app.events.guests.export.excel', $event) }}" variant="secondary" size="sm">
+                    Ekspor Excel
+                </x-button>
+                <x-button href="{{ route('app.events.guests.export.pdf', $event) }}" variant="secondary" size="sm">
+                    Ekspor PDF
+                </x-button>
+                <x-button href="{{ route('app.events.show', $event) }}" variant="ghost" size="sm">
+                    &larr; Detail Acara
+                </x-button>
+            </div>
         </x-slot:actions>
     </x-page-header>
 
