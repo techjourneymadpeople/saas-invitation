@@ -108,7 +108,7 @@ class MediaService
      *
      * @throws \Exception
      */
-    public function processAndStore(UploadedFile $file, ?int $userId = null, ?string $altText = null): MediaFile
+    public function processAndStore(UploadedFile $file, ?int $userId = null, ?string $altText = null, string $usage = 'general'): MediaFile
     {
         $category = $this->detectCategory($file);
         if (! $category) {
@@ -199,6 +199,8 @@ class MediaService
             }
         }
 
+        $byteSize = strlen($fileData);
+
         return MediaFile::create([
             'user_id' => $userId,
             'name' => ucwords(str_replace(['-', '_'], ' ', $rawFilename)),
@@ -206,10 +208,12 @@ class MediaService
             'disk' => $targetDisk,
             'path' => $path,
             'mime_type' => $mimeType,
-            'size' => strlen($fileData),
+            'size' => $byteSize,
+            'size_bytes' => $byteSize,
             'width' => $width,
             'height' => $height,
             'alt_text' => $altText ?: $rawFilename,
+            'usage' => $usage,
         ]);
     }
 

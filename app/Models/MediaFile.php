@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class MediaFile extends Model
 {
-    use HasFactory, LogsActivity;
+    use BelongsToTenant, HasFactory, LogsActivity;
 
     /**
      * Get activity log options for MediaFile model.
@@ -35,16 +36,34 @@ class MediaFile extends Model
 
     protected $fillable = [
         'user_id',
+        'tenant_id',
         'name',
         'file_name',
         'disk',
         'path',
         'mime_type',
         'size',
+        'size_bytes',
         'width',
         'height',
         'alt_text',
+        'usage',
     ];
+
+    /**
+     * Konversi tipe atribut model.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'size' => 'integer',
+            'size_bytes' => 'integer',
+            'width' => 'integer',
+            'height' => 'integer',
+        ];
+    }
 
     protected $appends = [
         'url',

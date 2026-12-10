@@ -7,6 +7,7 @@ use App\Settings\AdminBrandingSettings;
 use App\Settings\LocalizationSettings;
 use App\Settings\SystemSettings;
 use App\Settings\WebSettings;
+use App\Support\TenantContext;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Events\Login;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
@@ -26,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(TenantContext::class);
+
         // Load global helpers
         if (file_exists(app_path('helpers.php'))) {
             require_once app_path('helpers.php');
@@ -64,6 +68,17 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return $isSuperAdmin ? true : null;
+        });
+
+        // Simpan tenant_id pada properties activity log saat konteks tenant aktif
+        Activity::saving(function (Activity $activity): void {
+            if ($this->app->bound(TenantContext::class) && ($tenantId = $this->app->make(TenantContext::class)->id()) !== null) {
+                $properties = $activity->properties?->toArray() ?? [];
+                if (! array_key_exists('tenant_id', $properties)) {
+                    $properties['tenant_id'] = $tenantId;
+                    $activity->properties = collect($properties);
+                }
+            }
         });
 
         // Audit Logging for Authentication

@@ -8,12 +8,16 @@
     'required' => false,
     'disabled' => false,
     'buttonText' => 'Pilih dari Media Library',
+    'apiUrl' => null,
+    'uploadUrl' => null,
 ])
 
 @php
     $inputId = $id ?? ($name ? $name . '_' : 'media_') . uniqid();
     $rawVal = $name ? old($name, $value) : $value;
     $initialValue = is_array($rawVal) ? '' : ($rawVal ?? '');
+    $resolvedApiUrl = $apiUrl ?? (request()->routeIs('app.*') ? route('app.media.api') : route('admin.media.api'));
+    $resolvedUploadUrl = $uploadUrl ?? (request()->routeIs('app.*') ? route('app.media.store') : route('admin.media.store'));
 @endphp
 
 <div
@@ -59,7 +63,7 @@
         fetchMedia(page = 1) {
             this.isLoading = true;
             this.currentPage = page;
-            const url = `{{ route('admin.media.api') }}?page=${page}&search=${encodeURIComponent(this.searchQuery)}`;
+            const url = `{{ $resolvedApiUrl }}?page=${page}&search=${encodeURIComponent(this.searchQuery)}`;
 
             fetch(url, {
                 headers: {
@@ -134,7 +138,7 @@
             formData.append('file', file);
             formData.append('_token', '{{ csrf_token() }}');
 
-            fetch('{{ route('admin.media.store') }}', {
+            fetch('{{ $resolvedUploadUrl }}', {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
