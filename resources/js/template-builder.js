@@ -1,5 +1,6 @@
 import grapesjs from 'grapesjs';
 import 'grapesjs/dist/css/grapes.min.css';
+import { registerInvitationBlocks } from './builder/invitation-blocks';
 
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('template-builder-app');
@@ -122,7 +123,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         'Accept': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest',
                     },
-                    onStore: (data) => ({ data }),
+                    onStore: (data) => ({
+                        data,
+                        html: editor.getHtml(),
+                        css: editor.getCss(),
+                    }),
                     onLoad: (result) => {
                         if (result && result.version && versionBadge) {
                             versionBadge.textContent = 'v' + result.version;
@@ -133,6 +138,9 @@ document.addEventListener('DOMContentLoaded', () => {
             },
         },
     });
+
+    // Daftarkan custom component blok dinamis undangan
+    registerInvitationBlocks(editor);
 
     // Set viewport mobile sebagai default
     editor.setDevice('Mobile');

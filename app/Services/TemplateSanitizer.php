@@ -39,7 +39,8 @@ class TemplateSanitizer
      */
     public const GLOBAL_ALLOWED_ATTRIBUTES = [
         'id', 'class', 'style', 'title', 'role', 'aria-label', 'aria-hidden',
-        'data-gjs-type', 'data-block',
+        'data-gjs-type', 'data-block', 'data-variant', 'data-title', 'data-subtitle',
+        'data-cta', 'data-target', 'data-show-map', 'data-layout', 'data-columns',
     ];
 
     /**
