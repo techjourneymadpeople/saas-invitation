@@ -13,7 +13,7 @@ class SecurityHardeningTest extends TestCase
      */
     public function test_svg_sanitizer_removes_scripts_and_xxe_entities(): void
     {
-        $mediaService = new MediaService();
+        $mediaService = new MediaService;
 
         $maliciousSvg = <<<'SVG'
 <?xml version="1.0" standalone="no"?>
@@ -58,16 +58,16 @@ SVG;
         $method = $reflection->getMethod('escapeCsvCell');
         $method->setAccessible(true);
 
-        $controller = new LeadController();
+        $controller = new LeadController;
 
         // Formula characters =, +, -, @, tab, newline
-        $this->assertEquals("'=SUM(1+1)", $method->invoke($controller, "=SUM(1+1)"));
-        $this->assertEquals("'+1234567890", $method->invoke($controller, "+1234567890"));
-        $this->assertEquals("'-calc.exe", $method->invoke($controller, "-calc.exe"));
+        $this->assertEquals("'=SUM(1+1)", $method->invoke($controller, '=SUM(1+1)'));
+        $this->assertEquals("'+1234567890", $method->invoke($controller, '+1234567890'));
+        $this->assertEquals("'-calc.exe", $method->invoke($controller, '-calc.exe'));
         $this->assertEquals("'@cmd|' /C calc'!A0", $method->invoke($controller, "@cmd|' /C calc'!A0"));
 
         // Regular safe text should not be modified
-        $this->assertEquals("John Doe", $method->invoke($controller, "John Doe"));
-        $this->assertEquals("user@example.com", $method->invoke($controller, "user@example.com"));
+        $this->assertEquals('John Doe', $method->invoke($controller, 'John Doe'));
+        $this->assertEquals('user@example.com', $method->invoke($controller, 'user@example.com'));
     }
 }

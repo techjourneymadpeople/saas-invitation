@@ -4,9 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\MediaFile;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class MediaUploadTest extends TestCase
@@ -20,13 +21,13 @@ class MediaUploadTest extends TestCase
         Storage::fake('public');
         Storage::fake('r2');
 
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         $this->admin = User::where('email', 'admin@example.com')->first()
             ?? User::factory()->create(['email' => 'admin@example.com']);
 
-        $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'super-admin']);
-        if (!$this->admin->hasRole('super-admin')) {
+        $role = Role::firstOrCreate(['name' => 'super-admin']);
+        if (! $this->admin->hasRole('super-admin')) {
             $this->admin->assignRole($role);
         }
     }
@@ -35,7 +36,7 @@ class MediaUploadTest extends TestCase
     {
         MediaFile::whereIn('name', [
             'banner', 'promo', 'report', 'huge-image', 'giant-movie', 'huge-manual', 'malicious',
-            'Image Item', 'Video Item', 'Document Item'
+            'Image Item', 'Video Item', 'Document Item',
         ])->delete();
 
         parent::tearDown();
@@ -67,10 +68,10 @@ class MediaUploadTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseHas('media_files', [
             'user_id' => $this->admin->id,
-            'name' => 'banner',
+            'name' => 'Banner',
         ]);
 
-        $media = MediaFile::where('name', 'banner')->first();
+        $media = MediaFile::where('name', 'Banner')->first();
         $this->assertNotNull($media);
         $this->assertTrue($media->isImage());
         $this->assertEquals('image', $media->type);
@@ -105,10 +106,10 @@ class MediaUploadTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseHas('media_files', [
             'user_id' => $this->admin->id,
-            'name' => 'promo',
+            'name' => 'Promo',
         ]);
 
-        $media = MediaFile::where('name', 'promo')->first();
+        $media = MediaFile::where('name', 'Promo')->first();
         $this->assertNotNull($media);
         $this->assertTrue($media->isVideo());
         $this->assertEquals('video', $media->type);
@@ -143,10 +144,10 @@ class MediaUploadTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseHas('media_files', [
             'user_id' => $this->admin->id,
-            'name' => 'report',
+            'name' => 'Report',
         ]);
 
-        $media = MediaFile::where('name', 'report')->first();
+        $media = MediaFile::where('name', 'Report')->first();
         $this->assertNotNull($media);
         $this->assertTrue($media->isDocument());
         $this->assertEquals('document', $media->type);

@@ -62,7 +62,7 @@ class ArticleController extends Controller
     public function create(): View
     {
         $user = auth()->user();
-        if (!$user->hasRole('super-admin') && !$user->can('article-create')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('article-create')) {
             abort(403, 'Anda tidak memiliki hak akses untuk membuat artikel baru.');
         }
 
@@ -79,11 +79,11 @@ class ArticleController extends Controller
         $validated = $request->validated();
 
         $validated['user_id'] = $request->user()->id;
-        $validated['slug'] = !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
+        $validated['slug'] = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
         $validated['noindex'] = $request->boolean('noindex', false);
 
         // Parse tags (comma-separated string or array)
-        if (!empty($validated['tags'])) {
+        if (! empty($validated['tags'])) {
             if (is_string($validated['tags'])) {
                 $tagsArr = array_map('trim', explode(',', $validated['tags']));
                 $validated['tags'] = array_values(array_filter($tagsArr));
@@ -101,7 +101,7 @@ class ArticleController extends Controller
         if (empty($validated['meta_title'])) {
             $validated['meta_title'] = $validated['title'];
         }
-        if (empty($validated['meta_description']) && !empty($validated['excerpt'])) {
+        if (empty($validated['meta_description']) && ! empty($validated['excerpt'])) {
             $validated['meta_description'] = Str::limit(strip_tags($validated['excerpt']), 160);
         }
 
@@ -116,7 +116,7 @@ class ArticleController extends Controller
     public function edit(Article $article): View
     {
         $user = auth()->user();
-        if (!$user->hasRole('super-admin') && !$user->can('article-update')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('article-update')) {
             abort(403, 'Anda tidak memiliki hak akses untuk mengedit artikel.');
         }
 
@@ -132,11 +132,11 @@ class ArticleController extends Controller
     {
         $validated = $request->validated();
 
-        $validated['slug'] = !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
+        $validated['slug'] = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
         $validated['noindex'] = $request->boolean('noindex', false);
 
         // Parse tags
-        if (!empty($validated['tags'])) {
+        if (! empty($validated['tags'])) {
             if (is_string($validated['tags'])) {
                 $tagsArr = array_map('trim', explode(',', $validated['tags']));
                 $validated['tags'] = array_values(array_filter($tagsArr));
@@ -152,7 +152,7 @@ class ArticleController extends Controller
 
         $article->update($validated);
 
-        return redirect()->route('admin.articles.index')->with('success', 'Artikel "' . $article->title . '" berhasil diperbarui.');
+        return redirect()->route('admin.articles.index')->with('success', 'Artikel "'.$article->title.'" berhasil diperbarui.');
     }
 
     /**
@@ -161,7 +161,7 @@ class ArticleController extends Controller
     public function destroy(Request $request, Article $article): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->hasRole('super-admin') && !$user->can('article-delete')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('article-delete')) {
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus artikel.');
         }
 

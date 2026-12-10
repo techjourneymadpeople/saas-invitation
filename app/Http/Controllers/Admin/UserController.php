@@ -23,7 +23,7 @@ class UserController extends Controller
         $query = User::query()->with('roles');
 
         // Role check: If current user is not a super-admin, hide all super-admin users
-        if (!$currentUser->hasRole('super-admin')) {
+        if (! $currentUser->hasRole('super-admin')) {
             $query->whereDoesntHave('roles', function ($q) {
                 $q->where('name', 'super-admin');
             });
@@ -33,7 +33,7 @@ class UserController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -48,7 +48,7 @@ class UserController extends Controller
 
         // Get available roles for the filter
         $rolesQuery = Role::query();
-        if (!$currentUser->hasRole('super-admin')) {
+        if (! $currentUser->hasRole('super-admin')) {
             $rolesQuery->where('name', '!=', 'super-admin');
         }
         $roles = $rolesQuery->get();
@@ -65,7 +65,7 @@ class UserController extends Controller
 
         // Get available roles (excluding super-admin if current user is not super-admin)
         $rolesQuery = Role::query();
-        if (!$currentUser->hasRole('super-admin')) {
+        if (! $currentUser->hasRole('super-admin')) {
             $rolesQuery->where('name', '!=', 'super-admin');
         }
         $roles = $rolesQuery->get();
@@ -100,13 +100,13 @@ class UserController extends Controller
         $currentUser = $request->user();
 
         // Check if target user is super-admin and current user is not
-        if ($user->hasRole('super-admin') && !$currentUser->hasRole('super-admin')) {
+        if ($user->hasRole('super-admin') && ! $currentUser->hasRole('super-admin')) {
             abort(403, 'Anda tidak memiliki hak akses untuk mengubah akun Super Administrator.');
         }
 
         // Get available roles
         $rolesQuery = Role::query();
-        if (!$currentUser->hasRole('super-admin')) {
+        if (! $currentUser->hasRole('super-admin')) {
             $rolesQuery->where('name', '!=', 'super-admin');
         }
         $roles = $rolesQuery->get();
@@ -143,7 +143,7 @@ class UserController extends Controller
         $currentUser = $request->user();
 
         // Permission check: must be super-admin or have user-delete/manage-users permission
-        if (!$currentUser->hasRole('super-admin') && !$currentUser->can('user-delete') && !$currentUser->can('manage-users')) {
+        if (! $currentUser->hasRole('super-admin') && ! $currentUser->can('user-delete') && ! $currentUser->can('manage-users')) {
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus akun pengguna.');
         }
 
@@ -155,7 +155,7 @@ class UserController extends Controller
         }
 
         // Super-admin protection check
-        if ($user->hasRole('super-admin') && !$currentUser->hasRole('super-admin')) {
+        if ($user->hasRole('super-admin') && ! $currentUser->hasRole('super-admin')) {
             return redirect()
                 ->route('admin.users.index')
                 ->with('error', 'Anda tidak memiliki hak akses untuk menghapus akun Super Administrator.');

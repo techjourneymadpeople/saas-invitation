@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreUserRequest extends FormRequest
@@ -17,7 +18,7 @@ class StoreUserRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -36,7 +37,7 @@ class StoreUserRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             // Non-Super Admin cannot assign super-admin role
-            if ($this->role === 'super-admin' && !$this->user()->hasRole('super-admin')) {
+            if ($this->role === 'super-admin' && ! $this->user()->hasRole('super-admin')) {
                 $validator->errors()->add('role', 'Anda tidak memiliki hak untuk menetapkan role Super Administrator.');
             }
         });

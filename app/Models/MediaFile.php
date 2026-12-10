@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class MediaFile extends Model
 {
-    use HasFactory, LogsActivity;
+    use BelongsToTenant, HasFactory, LogsActivity;
 
     /**
      * Get activity log options for MediaFile model.
@@ -35,16 +36,34 @@ class MediaFile extends Model
 
     protected $fillable = [
         'user_id',
+        'tenant_id',
         'name',
         'file_name',
         'disk',
         'path',
         'mime_type',
         'size',
+        'size_bytes',
         'width',
         'height',
         'alt_text',
+        'usage',
     ];
+
+    /**
+     * Konversi tipe atribut model.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'size' => 'integer',
+            'size_bytes' => 'integer',
+            'width' => 'integer',
+            'height' => 'integer',
+        ];
+    }
 
     protected $appends = [
         'url',
@@ -66,7 +85,7 @@ class MediaFile extends Model
                     Storage::disk($media->disk)->delete($media->path);
                 }
             } catch (\Throwable $e) {
-                \Log::warning("Failed to delete media file from disk [{$media->disk}]: " . $e->getMessage());
+                \Log::warning("Failed to delete media file from disk [{$media->disk}]: ".$e->getMessage());
             }
         });
     }
@@ -91,9 +110,10 @@ class MediaFile extends Model
         try {
             if ($this->disk === 'r2') {
                 $r2CustomUrl = config('filesystems.disks.r2.url');
-                if (!empty($r2CustomUrl)) {
-                    return rtrim($r2CustomUrl, '/') . '/' . ltrim($this->path, '/');
+                if (! empty($r2CustomUrl)) {
+                    return rtrim($r2CustomUrl, '/').'/'.ltrim($this->path, '/');
                 }
+
                 return Storage::disk('r2')->url($this->path);
             }
 
@@ -101,7 +121,7 @@ class MediaFile extends Model
             return Storage::disk('public')->url($this->path);
         } catch (\Throwable $e) {
             // Safe fallback to asset URL
-            return asset('storage/' . ltrim($this->path, '/'));
+            return asset('storage/'.ltrim($this->path, '/'));
         }
     }
 
@@ -112,12 +132,13 @@ class MediaFile extends Model
     {
         $bytes = (int) $this->size;
         if ($bytes >= 1048576) {
-            return number_format($bytes / 1048576, 2) . ' MB';
+            return number_format($bytes / 1048576, 2).' MB';
         }
         if ($bytes >= 1024) {
-            return number_format($bytes / 1024, 1) . ' KB';
+            return number_format($bytes / 1024, 1).' KB';
         }
-        return $bytes . ' B';
+
+        return $bytes.' B';
     }
 
     /**
@@ -128,6 +149,7 @@ class MediaFile extends Model
         if ($this->width && $this->height) {
             return "{$this->width} × {$this->height} px";
         }
+
         return null;
     }
 
@@ -143,6 +165,7 @@ class MediaFile extends Model
         if (str_starts_with($mime, 'video/')) {
             return 'video';
         }
+
         return 'document';
     }
 

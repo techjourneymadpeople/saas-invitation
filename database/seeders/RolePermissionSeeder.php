@@ -14,10 +14,18 @@ class RolePermissionSeeder extends Seeder
      */
     public function run(): void
     {
-        // Reset cached roles and permissions
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+        $registrar = app()[PermissionRegistrar::class];
+        $previousTeamId = $registrar->getPermissionsTeamId();
 
-        // Comprehensive Granular Permissions List (CRUD & Actions)
+        // Reset cached roles and permissions
+        $registrar->forgetCachedPermissions();
+
+        // Buat definisi role & permission bersifat global (roles.tenant_id = null) agar dapat dipakai lintas tenant
+        if (config('permission.teams')) {
+            $registrar->setPermissionsTeamId(null);
+        }
+
+        // Daftar permission granular (Platform + Tenant)
         $permissions = [
             // 1. Dashboard
             'dashboard-access',
@@ -88,27 +96,136 @@ class RolePermissionSeeder extends Seeder
             'setting-access',
             'setting-update',
             'setting-cache-clear',
+
+            // 13. Permission Dasar Tenant (SaaS Undangan)
+            'tenant-manage',
+            'event-access',
+            'event-create',
+            'event-update',
+            'event-delete',
+            'invitation-access',
+            'invitation-create',
+            'invitation-update',
+            'invitation-publish',
+            'invitation-delete',
+            'guest-access',
+            'guest-create',
+            'guest-update',
+            'guest-delete',
+            'guest-import',
+            'guest-export',
+            'rsvp-access',
+            'wish-moderate',
+            'billing-access',
+            'billing-manage',
+            'checkin-access',
+            'checkin-scan',
         ];
 
         foreach ($permissions as $permission) {
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
 
-        // Create / Update Super Admin Role
+        // Role Platform: Super Admin (global)
         $superAdminRole = Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);
         $superAdminRole->syncPermissions(Permission::all());
 
-        // Create / Update Admin Role (Granted all operational permissions)
+        // Role Platform: Admin (operasional platform)
         $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
         $adminRole->syncPermissions(Permission::whereNotIn('name', [
             'activity-log-delete',
-            'activity-log-clear', // Only super-admin can truncate activity logs
+            'activity-log-clear',
         ])->get());
 
-        // Create / Update Regular User Role
+        // Role Platform: Editor (konten, kategori, media, menu)
+        $editorRole = Role::firstOrCreate(['name' => 'editor', 'guard_name' => 'web']);
+        $editorRole->syncPermissions([
+            'dashboard-access',
+            'article-access',
+            'article-create',
+            'article-update',
+            'article-detail',
+            'article-delete',
+            'category-access',
+            'category-create',
+            'category-update',
+            'category-delete',
+            'media-access',
+            'media-create',
+            'media-delete',
+            'menu-access',
+        ]);
+
+        // Role Platform: User standar
         $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
         $userRole->syncPermissions([
             'dashboard-access',
         ]);
+
+        // Role Tenant: Tenant Owner
+        $tenantOwnerRole = Role::firstOrCreate(['name' => 'tenant-owner', 'guard_name' => 'web']);
+        $tenantOwnerRole->syncPermissions([
+            'tenant-manage',
+            'event-access',
+            'event-create',
+            'event-update',
+            'event-delete',
+            'invitation-access',
+            'invitation-create',
+            'invitation-update',
+            'invitation-publish',
+            'invitation-delete',
+            'guest-access',
+            'guest-create',
+            'guest-update',
+            'guest-delete',
+            'guest-import',
+            'guest-export',
+            'rsvp-access',
+            'wish-moderate',
+            'billing-access',
+            'billing-manage',
+            'checkin-access',
+            'checkin-scan',
+            'media-access',
+            'media-create',
+            'media-delete',
+        ]);
+
+        // Role Tenant: Tenant Staff
+        $tenantStaffRole = Role::firstOrCreate(['name' => 'tenant-staff', 'guard_name' => 'web']);
+        $tenantStaffRole->syncPermissions([
+            'event-access',
+            'event-create',
+            'event-update',
+            'invitation-access',
+            'invitation-create',
+            'invitation-update',
+            'invitation-publish',
+            'guest-access',
+            'guest-create',
+            'guest-update',
+            'guest-delete',
+            'guest-import',
+            'guest-export',
+            'rsvp-access',
+            'wish-moderate',
+            'checkin-access',
+            'checkin-scan',
+            'media-access',
+            'media-create',
+        ]);
+
+        // Role Tenant: Check-in Operator
+        $checkinOperatorRole = Role::firstOrCreate(['name' => 'checkin-operator', 'guard_name' => 'web']);
+        $checkinOperatorRole->syncPermissions([
+            'guest-access',
+            'checkin-access',
+            'checkin-scan',
+        ]);
+
+        if (config('permission.teams')) {
+            $registrar->setPermissionsTeamId($previousTeamId);
+        }
     }
 }

@@ -15,7 +15,9 @@ use App\Settings\WebSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 
 class SettingController extends Controller
 {
@@ -48,17 +50,17 @@ class SettingController extends Controller
         ];
 
         $dateFormats = [
-            'd/m/Y' => date('d/m/Y') . ' (d/m/Y - Standar Indonesia)',
-            'd F Y' => date('d F Y') . ' (d F Y - Teks Lengkap)',
-            'Y-m-d' => date('Y-m-d') . ' (Y-m-d - ISO Standard)',
-            'd-m-Y' => date('d-m-Y') . ' (d-m-Y)',
-            'l, d F Y' => date('l, d F Y') . ' (Hari, Tanggal Bulan Tahun)',
+            'd/m/Y' => date('d/m/Y').' (d/m/Y - Standar Indonesia)',
+            'd F Y' => date('d F Y').' (d F Y - Teks Lengkap)',
+            'Y-m-d' => date('Y-m-d').' (Y-m-d - ISO Standard)',
+            'd-m-Y' => date('d-m-Y').' (d-m-Y)',
+            'l, d F Y' => date('l, d F Y').' (Hari, Tanggal Bulan Tahun)',
         ];
 
         $timeFormats = [
-            'H:i' => date('H:i') . ' - 24 Jam (H:i)',
-            'H:i:s' => date('H:i:s') . ' - 24 Jam dengan Detik (H:i:s)',
-            'h:i A' => date('h:i A') . ' - 12 Jam AM/PM (h:i A)',
+            'H:i' => date('H:i').' - 24 Jam (H:i)',
+            'H:i:s' => date('H:i:s').' - 24 Jam dengan Detik (H:i:s)',
+            'h:i A' => date('h:i A').' - 12 Jam AM/PM (h:i A)',
         ];
 
         $numberFormats = [
@@ -289,16 +291,16 @@ class SettingController extends Controller
 
         // Trigger Laravel native maintenance mode command
         try {
-            if ($shouldBeDown && !$wasDown) {
+            if ($shouldBeDown && ! $wasDown) {
                 Artisan::call('down', array_filter([
                     '--secret' => $settings->maintenance_secret,
                     '--status' => 503,
                 ]));
-            } elseif (!$shouldBeDown && $wasDown) {
+            } elseif (! $shouldBeDown && $wasDown) {
                 Artisan::call('up');
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Maintenance mode execution notice: ' . $e->getMessage());
+            Log::warning('Maintenance mode execution notice: '.$e->getMessage());
         }
 
         $this->clearSettingsCache();
@@ -370,7 +372,7 @@ class SettingController extends Controller
                 ->with('success', $msg);
         } catch (\Throwable $e) {
             return redirect()->route('admin.settings.index', ['tab' => 'system'])
-                ->with('error', 'Gagal membersihkan cache: ' . $e->getMessage());
+                ->with('error', 'Gagal membersihkan cache: '.$e->getMessage());
         }
     }
 
@@ -426,8 +428,8 @@ class SettingController extends Controller
     protected function clearSettingsCache(): void
     {
         try {
-            if (app()->bound(\Spatie\LaravelSettings\Support\SettingsCacheFactory::class)) {
-                $cacheFactory = app(\Spatie\LaravelSettings\Support\SettingsCacheFactory::class);
+            if (app()->bound(SettingsCacheFactory::class)) {
+                $cacheFactory = app(SettingsCacheFactory::class);
                 foreach ($cacheFactory->all() as $settingsCache) {
                     $settingsCache->clear();
                 }

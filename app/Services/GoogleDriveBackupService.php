@@ -70,7 +70,8 @@ class GoogleDriveBackupService
 
             return null;
         } catch (\Throwable $e) {
-            Log::error('Google Drive token request exception: ' . $e->getMessage());
+            Log::error('Google Drive token request exception: '.$e->getMessage());
+
             return null;
         }
     }
@@ -78,8 +79,8 @@ class GoogleDriveBackupService
     /**
      * Upload a backup file (ZIP) to Google Drive.
      *
-     * @param string $localFilePath Absolute path to the local ZIP file.
-     * @param string $fileName Filename to display on Google Drive.
+     * @param  string  $localFilePath  Absolute path to the local ZIP file.
+     * @param  string  $fileName  Filename to display on Google Drive.
      * @return array [success => bool, message => string, file_id => ?string]
      */
     public function upload(string $localFilePath, string $fileName): array
@@ -95,7 +96,7 @@ class GoogleDriveBackupService
         if (! file_exists($localFilePath)) {
             return [
                 'success' => false,
-                'message' => 'Berkas backup lokal tidak ditemukan: ' . $localFilePath,
+                'message' => 'Berkas backup lokal tidak ditemukan: '.$localFilePath,
                 'file_id' => null,
             ];
         }
@@ -113,7 +114,7 @@ class GoogleDriveBackupService
         if (! $stream) {
             return [
                 'success' => false,
-                'message' => 'Gagal membaca berkas arsip backup lokal: ' . $localFilePath,
+                'message' => 'Gagal membaca berkas arsip backup lokal: '.$localFilePath,
                 'file_id' => null,
             ];
         }
@@ -147,19 +148,19 @@ class GoogleDriveBackupService
                 ];
             }
 
-            Log::error('Google Drive file upload failed: ' . $response->body());
+            Log::error('Google Drive file upload failed: '.$response->body());
 
             return [
                 'success' => false,
-                'message' => 'Google Drive API error: ' . ($response->json('error.message') ?? $response->body()),
+                'message' => 'Google Drive API error: '.($response->json('error.message') ?? $response->body()),
                 'file_id' => null,
             ];
         } catch (\Throwable $e) {
-            Log::error('Exception while uploading backup to Google Drive: ' . $e->getMessage());
+            Log::error('Exception while uploading backup to Google Drive: '.$e->getMessage());
 
             return [
                 'success' => false,
-                'message' => 'Gagal mengunggah ke Google Drive: ' . $e->getMessage(),
+                'message' => 'Gagal mengunggah ke Google Drive: '.$e->getMessage(),
                 'file_id' => null,
             ];
         } finally {

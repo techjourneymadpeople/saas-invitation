@@ -32,7 +32,7 @@ class NotificationController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('data->title', 'like', "%{$search}%")
-                  ->orWhere('data->message', 'like', "%{$search}%");
+                    ->orWhere('data->message', 'like', "%{$search}%");
             });
         }
 
@@ -56,7 +56,7 @@ class NotificationController extends Controller
         $user = $request->user();
         $notification = $user->notifications()->findOrFail($id);
 
-        if (!$notification->read_at) {
+        if (! $notification->read_at) {
             $notification->markAsRead();
         }
 
@@ -74,7 +74,7 @@ class NotificationController extends Controller
 
         return back()->with('toast', [
             'type' => 'success',
-            'message' => 'Notifikasi telah ditandai sebagai telah dibaca.'
+            'message' => 'Notifikasi telah ditandai sebagai telah dibaca.',
         ]);
     }
 
@@ -89,13 +89,13 @@ class NotificationController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Semua notifikasi berhasil ditandai sebagai dibaca.'
+                'message' => 'Semua notifikasi berhasil ditandai sebagai dibaca.',
             ]);
         }
 
         return back()->with('toast', [
             'type' => 'success',
-            'message' => 'Semua notifikasi telah ditandai sebagai telah dibaca.'
+            'message' => 'Semua notifikasi telah ditandai sebagai telah dibaca.',
         ]);
     }
 
@@ -110,7 +110,7 @@ class NotificationController extends Controller
 
         return back()->with('toast', [
             'type' => 'success',
-            'message' => 'Notifikasi berhasil dihapus.'
+            'message' => 'Notifikasi berhasil dihapus.',
         ]);
     }
 
@@ -124,7 +124,7 @@ class NotificationController extends Controller
 
         return back()->with('toast', [
             'type' => 'success',
-            'message' => 'Seluruh notifikasi yang telah dibaca berhasil dibersihkan.'
+            'message' => 'Seluruh notifikasi yang telah dibaca berhasil dibersihkan.',
         ]);
     }
 
@@ -134,7 +134,7 @@ class NotificationController extends Controller
     public function unreadCount(Request $request): JsonResponse
     {
         return response()->json([
-            'count' => $request->user()->unreadNotifications()->count()
+            'count' => $request->user()->unreadNotifications()->count(),
         ]);
     }
 }

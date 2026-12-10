@@ -38,6 +38,7 @@ class NewLeadNotification extends Notification
     public function toArray(object $notifiable): array
     {
         $company = $this->lead->company ? " dari {$this->lead->company}" : '';
+
         return [
             'title' => 'Prospek Baru Diterima!',
             'message' => "Prospek baru diterima dari {$this->lead->name}{$company} mengenai '{$this->lead->subject}'.",

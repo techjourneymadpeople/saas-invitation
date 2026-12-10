@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Listeners\LogAuthenticationActivity;
+use App\Settings\AdminBrandingSettings;
 use App\Settings\LocalizationSettings;
 use App\Settings\SystemSettings;
+use App\Settings\WebSettings;
+use App\Support\TenantContext;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Events\Login;
@@ -15,6 +18,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(TenantContext::class);
+
         // Load global helpers
         if (file_exists(app_path('helpers.php'))) {
             require_once app_path('helpers.php');
@@ -34,9 +41,44 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Implicitly grant 'super-admin' role all permissions
+        // Default team_id = 0 untuk role/permission tingkat platform sebelum konteks tenant aktif
+        if (config('permission.teams') && app(PermissionRegistrar::class)->getPermissionsTeamId() === null) {
+            app(PermissionRegistrar::class)->setPermissionsTeamId(0);
+        }
+
+        // Implicitly grant 'super-admin' role all permissions (berlaku global di konteks platform tenant_id = 0)
         Gate::before(function ($user, $ability) {
-            return $user->hasRole('super-admin') ? true : null;
+            if (! config('permission.teams')) {
+                return $user->hasRole('super-admin') ? true : null;
+            }
+
+            $registrar = app(PermissionRegistrar::class);
+            $previousTeamId = $registrar->getPermissionsTeamId();
+
+            if ($previousTeamId !== 0) {
+                $registrar->setPermissionsTeamId(0);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+            }
+
+            $isSuperAdmin = $user->hasRole('super-admin');
+
+            if ($previousTeamId !== 0) {
+                $registrar->setPermissionsTeamId($previousTeamId);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+            }
+
+            return $isSuperAdmin ? true : null;
+        });
+
+        // Simpan tenant_id pada properties activity log saat konteks tenant aktif
+        Activity::saving(function (Activity $activity): void {
+            if ($this->app->bound(TenantContext::class) && ($tenantId = $this->app->make(TenantContext::class)->id()) !== null) {
+                $properties = $activity->properties?->toArray() ?? [];
+                if (! array_key_exists('tenant_id', $properties)) {
+                    $properties['tenant_id'] = $tenantId;
+                    $activity->properties = collect($properties);
+                }
+            }
         });
 
         // Audit Logging for Authentication
@@ -56,15 +98,15 @@ class AppServiceProvider extends ServiceProvider
     protected function bootDynamicSettings(): void
     {
         try {
-            if (!Schema::hasTable('settings')) {
+            if (! Schema::hasTable('settings')) {
                 return;
             }
 
             // 1. Web & White Label Branding Settings
-            $website = app(\App\Settings\WebSettings::class);
-            $branding = app(\App\Settings\AdminBrandingSettings::class);
+            $website = app(WebSettings::class);
+            $branding = app(AdminBrandingSettings::class);
 
-            $adminAppName = !empty($branding->app_name) ? $branding->app_name : config('app.name');
+            $adminAppName = ! empty($branding->app_name) ? $branding->app_name : config('app.name');
             config(['app.name' => $adminAppName]);
 
             view()->share('website', $website);
@@ -73,17 +115,17 @@ class AppServiceProvider extends ServiceProvider
             // 2. Regional & Localization Settings
             $localization = app(LocalizationSettings::class);
 
-            if (!empty($localization->timezone)) {
+            if (! empty($localization->timezone)) {
                 config(['app.timezone' => $localization->timezone]);
                 date_default_timezone_set($localization->timezone);
             }
 
-            if (!empty($localization->default_locale)) {
+            if (! empty($localization->default_locale)) {
                 app()->setLocale($localization->default_locale);
                 Carbon::setLocale($localization->default_locale);
             }
 
-            if (!empty($localization->first_day_of_week)) {
+            if (! empty($localization->first_day_of_week)) {
                 Carbon::setWeekStartsAt(
                     $localization->first_day_of_week === 'sunday'
                         ? CarbonInterface::SUNDAY
@@ -103,7 +145,7 @@ class AppServiceProvider extends ServiceProvider
                 config(['activitylog.enabled' => (bool) $system->enable_activity_log]);
             }
 
-            if (!empty($system->force_https)) {
+            if (! empty($system->force_https)) {
                 URL::forceScheme('https');
             }
         } catch (\Throwable $e) {

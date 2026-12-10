@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateWebSettingRequest extends FormRequest
@@ -17,7 +18,7 @@ class UpdateWebSettingRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -46,7 +47,7 @@ class UpdateWebSettingRequest extends FormRequest
                 'string',
                 'max:5000',
                 function ($attribute, $value, $fail) {
-                    if (!empty($value)) {
+                    if (! empty($value)) {
                         json_decode($value);
                         if (json_last_error() !== JSON_ERROR_NONE) {
                             $fail('Format Schema.org harus berupa string JSON yang valid.');

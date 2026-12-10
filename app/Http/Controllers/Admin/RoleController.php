@@ -164,7 +164,7 @@ class RoleController extends Controller
         $currentUser = $request->user();
 
         // Only super-admin or users with explicit role-matrix permission can update the matrix
-        if (!$currentUser->hasRole('super-admin') && !$currentUser->can('role-matrix')) {
+        if (! $currentUser->hasRole('super-admin') && ! $currentUser->can('role-matrix')) {
             abort(403, 'Anda tidak memiliki hak akses untuk memperbarui matriks peran dan izin.');
         }
 
@@ -198,7 +198,7 @@ class RoleController extends Controller
         activity('roles')
             ->causedBy($currentUser)
             ->event('updated')
-            ->log("Matriks hak akses peran berhasil diperbarui secara massal");
+            ->log('Matriks hak akses peran berhasil diperbarui secara massal');
 
         return redirect()
             ->route('admin.roles.matrix')

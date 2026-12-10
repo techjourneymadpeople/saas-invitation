@@ -131,7 +131,7 @@ class Menu extends Model
      */
     public function isAccessibleBy(?User $user): bool
     {
-        if (!$this->is_active) {
+        if (! $this->is_active) {
             return false;
         }
 
@@ -141,15 +141,15 @@ class Menu extends Model
         }
 
         // If permission is specified, check permission
-        if (!empty($this->permission)) {
-            if (!$user || !method_exists($user, 'hasPermissionTo') || !$user->hasPermissionTo($this->permission)) {
+        if (! empty($this->permission)) {
+            if (! $user || ! method_exists($user, 'hasPermissionTo') || ! $user->hasPermissionTo($this->permission)) {
                 return false;
             }
         }
 
         // If role is specified, check role
-        if (!empty($this->role)) {
-            if (!$user || !method_exists($user, 'hasRole') || !$user->hasRole($this->role)) {
+        if (! empty($this->role)) {
+            if (! $user || ! method_exists($user, 'hasRole') || ! $user->hasRole($this->role)) {
                 return false;
             }
         }
@@ -162,11 +162,11 @@ class Menu extends Model
      */
     public function getUrl(): string
     {
-        if (!empty($this->route) && Route::has($this->route)) {
+        if (! empty($this->route) && Route::has($this->route)) {
             return route($this->route);
         }
 
-        if (!empty($this->url)) {
+        if (! empty($this->url)) {
             return url($this->url);
         }
 
@@ -178,11 +178,11 @@ class Menu extends Model
      */
     public function isActive(): bool
     {
-        if (!empty($this->route) && request()->routeIs($this->route . '*')) {
+        if (! empty($this->route) && request()->routeIs($this->route.'*')) {
             return true;
         }
 
-        if (!empty($this->url) && $this->url !== '#' && request()->is(ltrim($this->url, '/') . '*')) {
+        if (! empty($this->url) && $this->url !== '#' && request()->is(ltrim($this->url, '/').'*')) {
             return true;
         }
 
