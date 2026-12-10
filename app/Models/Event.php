@@ -32,6 +32,8 @@ class Event extends Model
         'ends_at',
         'status',
         'expires_at',
+        'retention_notified_at',
+        'guests_purged_at',
     ];
 
     /**
@@ -47,6 +49,8 @@ class Event extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'expires_at' => 'datetime',
+            'retention_notified_at' => 'datetime',
+            'guests_purged_at' => 'datetime',
         ];
     }
 
