@@ -85,7 +85,7 @@ class MenuController extends Controller
             ->get();
 
         // Ensure current menu's permission is always included in the choices
-        if (!empty($menu->permission) && !$availablePermissions->contains('name', $menu->permission)) {
+        if (! empty($menu->permission) && ! $availablePermissions->contains('name', $menu->permission)) {
             $currentPerm = Permission::where('name', $menu->permission)->first();
             if ($currentPerm) {
                 $availablePermissions->push($currentPerm);
@@ -122,7 +122,7 @@ class MenuController extends Controller
     public function destroy(Request $request, Menu $menu): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->hasRole('super-admin') && !$user->can('menu-delete') && !$user->can('manage-menus')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('menu-delete') && ! $user->can('manage-menus')) {
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus menu navigasi.');
         }
 

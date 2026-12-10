@@ -104,7 +104,7 @@ class PermissionController extends Controller
     public function destroy(Request $request, Permission $permission): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->hasRole('super-admin') && !$user->can('permission-delete') && !$user->can('role-delete')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('permission-delete') && ! $user->can('role-delete')) {
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus hak akses (permission).');
         }
 

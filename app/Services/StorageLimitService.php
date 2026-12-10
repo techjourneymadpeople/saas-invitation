@@ -58,6 +58,7 @@ class StorageLimitService
         }
 
         $used = $this->getCurrentUsageBytes();
+
         return round(($used / $limit) * 100, 2);
     }
 
@@ -67,6 +68,7 @@ class StorageLimitService
     public function getRemainingBytes(): int
     {
         $remaining = $this->getStorageLimitBytes() - $this->getCurrentUsageBytes();
+
         return max(0, $remaining);
     }
 
@@ -89,8 +91,6 @@ class StorageLimitService
     /**
      * Validate whether a file with given size in bytes is allowed to be uploaded.
      *
-     * @param int $fileSizeBytes
-     * @param int|null $customMaxFileBytes
      * @return array [allowed => bool, message => ?string]
      */
     public function canUpload(int $fileSizeBytes, ?int $customMaxFileBytes = null): array
@@ -99,7 +99,7 @@ class StorageLimitService
         if ($fileSizeBytes > $maxPerFile) {
             return [
                 'allowed' => false,
-                'message' => 'Ukuran berkas (' . $this->formatBytes($fileSizeBytes) . ') melebihi batas maksimal unggahan yang diizinkan (' . $this->formatBytes($maxPerFile) . ').',
+                'message' => 'Ukuran berkas ('.$this->formatBytes($fileSizeBytes).') melebihi batas maksimal unggahan yang diizinkan ('.$this->formatBytes($maxPerFile).').',
             ];
         }
 
@@ -109,7 +109,7 @@ class StorageLimitService
         if (($used + $fileSizeBytes) > $limit) {
             return [
                 'allowed' => false,
-                'message' => 'Kapasitas penyimpanan aplikasi telah penuh (' . $this->formatBytes($used) . ' dari ' . $this->formatBytes($limit) . '). Unggahan baru ditolak.',
+                'message' => 'Kapasitas penyimpanan aplikasi telah penuh ('.$this->formatBytes($used).' dari '.$this->formatBytes($limit).'). Unggahan baru ditolak.',
             ];
         }
 
@@ -178,6 +178,6 @@ class StorageLimitService
 
         $bytes /= pow(1024, $pow);
 
-        return round($bytes, $precision) . ' ' . $units[$pow];
+        return round($bytes, $precision).' '.$units[$pow];
     }
 }

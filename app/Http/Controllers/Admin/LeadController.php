@@ -133,12 +133,12 @@ class LeadController extends Controller
     public function export(): StreamedResponse
     {
         $leads = Lead::latest()->get();
-        $fileName = 'laporan-leads-' . date('Y-m-d-His') . '.csv';
+        $fileName = 'laporan-leads-'.date('Y-m-d-His').'.csv';
 
         activity('leads')
             ->causedBy(auth()->user())
             ->event('exported')
-            ->log("Mengekspor seluruh data laporan leads ke format CSV");
+            ->log('Mengekspor seluruh data laporan leads ke format CSV');
 
         return response()->streamDownload(function () use ($leads) {
             $handle = fopen('php://output', 'w');
@@ -178,7 +178,7 @@ class LeadController extends Controller
 
         $str = (string) $value;
         if (strlen($str) > 0 && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"])) {
-            return "'" . $str;
+            return "'".$str;
         }
 
         return $str;

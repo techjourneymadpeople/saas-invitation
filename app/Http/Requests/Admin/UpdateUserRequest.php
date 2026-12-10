@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,12 +17,12 @@ class UpdateUserRequest extends FormRequest
         $targetUser = $this->route('user');
 
         // Target user can be an instance or an ID
-        if (!$targetUser instanceof User) {
+        if (! $targetUser instanceof User) {
             $targetUser = User::findOrFail($targetUser);
         }
 
         // If target user is a super-admin, current user MUST be a super-admin
-        if ($targetUser->hasRole('super-admin') && !$this->user()->hasRole('super-admin')) {
+        if ($targetUser->hasRole('super-admin') && ! $this->user()->hasRole('super-admin')) {
             return false;
         }
 
@@ -31,7 +32,7 @@ class UpdateUserRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -53,7 +54,7 @@ class UpdateUserRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             // Non-Super Admin cannot assign super-admin role
-            if ($this->role === 'super-admin' && !$this->user()->hasRole('super-admin')) {
+            if ($this->role === 'super-admin' && ! $this->user()->hasRole('super-admin')) {
                 $validator->errors()->add('role', 'Anda tidak memiliki hak untuk menetapkan role Super Administrator.');
             }
         });

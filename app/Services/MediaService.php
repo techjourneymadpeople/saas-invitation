@@ -11,13 +11,17 @@ use Illuminate\Support\Str;
 class MediaService
 {
     public const MAX_IMAGE_BYTES = 10 * 1024 * 1024;    // 10 MB
+
     public const MAX_VIDEO_BYTES = 100 * 1024 * 1024;  // 100 MB
+
     public const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
     public const ALLOWED_IMAGE_EXTENSIONS = ['jpeg', 'jpg', 'png', 'gif', 'webp', 'svg', 'avif'];
+
     public const ALLOWED_VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'avi', 'mkv', 'ogg'];
+
     public const ALLOWED_DOCUMENT_EXTENSIONS = [
-        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar', '7z'
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar', '7z',
     ];
 
     public const DANGEROUS_EXTENSIONS = ['exe', 'bat', 'cmd', 'sh', 'php', 'phtml', 'cgi', 'pl', 'py', 'js', 'vbs', 'msi', 'dll', 'com'];
@@ -71,7 +75,7 @@ class MediaService
         $secret = config('filesystems.disks.r2.secret');
         $bucket = config('filesystems.disks.r2.bucket');
 
-        return !empty($key) && !empty($secret) && !empty($bucket);
+        return ! empty($key) && ! empty($secret) && ! empty($bucket);
     }
 
     /**
@@ -102,16 +106,12 @@ class MediaService
     /**
      * Process an uploaded file (image, video, document), optimize or store directly, and persist metadata.
      *
-     * @param UploadedFile $file
-     * @param int|null $userId
-     * @param string|null $altText
-     * @return MediaFile
      * @throws \Exception
      */
     public function processAndStore(UploadedFile $file, ?int $userId = null, ?string $altText = null): MediaFile
     {
         $category = $this->detectCategory($file);
-        if (!$category) {
+        if (! $category) {
             throw new \Exception('Format berkas tidak didukung. Format yang diizinkan: Gambar (maks 10MB), Video (maks 100MB), atau Dokumen (maks 10MB).');
         }
 
@@ -124,7 +124,7 @@ class MediaService
         // Enforce backend storage capacity limits
         $storageService = app(StorageLimitService::class);
         $check = $storageService->canUpload($file->getSize(), $maxCategoryBytes);
-        if (!$check['allowed']) {
+        if (! $check['allowed']) {
             throw new \Exception($check['message']);
         }
 
@@ -133,7 +133,7 @@ class MediaService
         $originalExt = strtolower($file->getClientOriginalExtension());
         $cleanSlug = Str::slug($rawFilename) ?: 'media';
         $randomSuffix = Str::random(6);
-        $folder = 'media/' . date('Y/m');
+        $folder = 'media/'.date('Y/m');
 
         $width = null;
         $height = null;
@@ -171,12 +171,12 @@ class MediaService
                 $mimeType = 'image/webp';
             }
         } elseif ($category === 'video') {
-            $fileName = "{$cleanSlug}-{$randomSuffix}." . ($originalExt ?: 'mp4');
+            $fileName = "{$cleanSlug}-{$randomSuffix}.".($originalExt ?: 'mp4');
             $mimeType = $file->getMimeType() ?: 'video/mp4';
             $fileData = file_get_contents($file->getRealPath());
         } else {
             // Document
-            $fileName = "{$cleanSlug}-{$randomSuffix}." . ($originalExt ?: 'pdf');
+            $fileName = "{$cleanSlug}-{$randomSuffix}.".($originalExt ?: 'pdf');
             $mimeType = $file->getMimeType() ?: 'application/octet-stream';
             $fileData = file_get_contents($file->getRealPath());
         }
@@ -188,7 +188,7 @@ class MediaService
         try {
             Storage::disk($targetDisk)->put($path, $fileData, 'public');
         } catch (\Throwable $e) {
-            Log::warning("Failed to store media file on target disk [{$targetDisk}]: " . $e->getMessage());
+            Log::warning("Failed to store media file on target disk [{$targetDisk}]: ".$e->getMessage());
 
             // If R2 failed, fallback to public disk
             if ($targetDisk !== 'public') {
@@ -216,10 +216,8 @@ class MediaService
     /**
      * Convert an uploaded raster image to WebP using PHP GD with transparency support.
      *
-     * @param UploadedFile $file
-     * @param int|null &$width
-     * @param int|null &$height
      * @return string Binary WebP data
+     *
      * @throws \Exception
      */
     protected function convertToWebp(UploadedFile $file, ?int &$width = null, ?int &$height = null): string
@@ -230,8 +228,8 @@ class MediaService
         // Suppress GD warnings on slightly corrupted images and attempt creation
         $image = @imagecreatefromstring($sourceData);
 
-        if (!$image) {
-            throw new \Exception("Format gambar tidak didukung atau file gambar rusak.");
+        if (! $image) {
+            throw new \Exception('Format gambar tidak didukung atau file gambar rusak.');
         }
 
         $width = imagesx($image);
@@ -248,7 +246,7 @@ class MediaService
 
         imagedestroy($image);
 
-        if (!$success || empty($webpData)) {
+        if (! $success || empty($webpData)) {
             // Fallback: return original data if imagewebp failed
             return $sourceData;
         }

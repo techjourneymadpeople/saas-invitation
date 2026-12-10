@@ -116,7 +116,7 @@ class BackupController extends Controller
 
             if ($exitCode !== 0) {
                 return redirect()->route('admin.backups.index')
-                    ->with('error', 'Proses pembuatan backup gagal: ' . $output);
+                    ->with('error', 'Proses pembuatan backup gagal: '.$output);
             }
 
             // Find the newly generated zip file
@@ -140,7 +140,7 @@ class BackupController extends Controller
                 if ($uploadResult['success']) {
                     $driveMsg = ' Serta berhasil diunggah ke Google Drive!';
                 } else {
-                    $driveMsg = ' (Peringatan Google Drive: ' . $uploadResult['message'] . ')';
+                    $driveMsg = ' (Peringatan Google Drive: '.$uploadResult['message'].')';
                 }
             }
 
@@ -162,7 +162,7 @@ class BackupController extends Controller
                 ->with('success', "Proses backup {$typeLabel} selesai dibuat. Berkas ZIP tersimpan di local storage.{$driveMsg}");
         } catch (\Throwable $e) {
             return redirect()->route('admin.backups.index')
-                ->with('error', 'Terjadi kesalahan saat memproses backup: ' . $e->getMessage());
+                ->with('error', 'Terjadi kesalahan saat memproses backup: '.$e->getMessage());
         }
     }
 
@@ -226,7 +226,7 @@ class BackupController extends Controller
                 ->with('success', "Berkas backup '{$cleanName}' berhasil dihapus.");
         } catch (\Throwable $e) {
             return redirect()->route('admin.backups.index')
-                ->with('error', 'Gagal menghapus berkas backup: ' . $e->getMessage());
+                ->with('error', 'Gagal menghapus berkas backup: '.$e->getMessage());
         }
     }
 
@@ -263,6 +263,6 @@ class BackupController extends Controller
 
         $bytes /= pow(1024, $pow);
 
-        return round($bytes, $precision) . ' ' . $units[$pow];
+        return round($bytes, $precision).' '.$units[$pow];
     }
 }

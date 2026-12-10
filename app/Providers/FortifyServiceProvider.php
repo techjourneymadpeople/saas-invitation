@@ -6,13 +6,16 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Settings\SystemSettings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -38,12 +41,12 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn () => view('auth.login'));
         Fortify::registerView(function () {
             try {
-                $system = app(\App\Settings\SystemSettings::class);
-                if (!$system->allow_registration) {
+                $system = app(SystemSettings::class);
+                if (! $system->allow_registration) {
                     abort(403, 'Pendaftaran akun baru saat ini ditutup oleh Administrator.');
                 }
             } catch (\Throwable $e) {
-                if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpException) {
+                if ($e instanceof HttpException) {
                     throw $e;
                 }
             }
@@ -60,8 +63,8 @@ class FortifyServiceProvider extends ServiceProvider
 
             $maxAttempts = 5;
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
-                    $maxAttempts = app(\App\Settings\SystemSettings::class)->max_login_attempts ?? 5;
+                if (Schema::hasTable('settings')) {
+                    $maxAttempts = app(SystemSettings::class)->max_login_attempts ?? 5;
                 }
             } catch (\Throwable $e) {
                 $maxAttempts = 5;

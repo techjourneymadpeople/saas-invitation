@@ -10,8 +10,11 @@ use Illuminate\Support\Facades\Log;
 class GoogleAnalyticsService
 {
     protected ?string $propertyId;
+
     protected ?string $credentialsPath;
+
     protected ?string $credentialsJson;
+
     protected int $cacheTtl = 3600; // 1 hour
 
     public function __construct()
@@ -30,11 +33,11 @@ class GoogleAnalyticsService
             return false;
         }
 
-        if (!empty($this->credentialsPath) && file_exists(base_path($this->credentialsPath))) {
+        if (! empty($this->credentialsPath) && file_exists(base_path($this->credentialsPath))) {
             return true;
         }
 
-        if (!empty($this->credentialsJson) && json_validate($this->credentialsJson)) {
+        if (! empty($this->credentialsJson) && json_validate($this->credentialsJson)) {
             return true;
         }
 
@@ -53,16 +56,17 @@ class GoogleAnalyticsService
         }
 
         return Cache::remember($cacheKey, $this->cacheTtl, function () use ($days) {
-            if (!$this->isConfigured()) {
+            if (! $this->isConfigured()) {
                 return $this->getMockStats($days, false);
             }
 
             try {
                 return $this->fetchRealAnalyticsData($days);
             } catch (\Throwable $e) {
-                Log::warning('Google Analytics API fetch failed: ' . $e->getMessage());
+                Log::warning('Google Analytics API fetch failed: '.$e->getMessage());
                 $stats = $this->getMockStats($days, false);
                 $stats['error_message'] = $e->getMessage();
+
                 return $stats;
             }
         });
@@ -86,7 +90,7 @@ class GoogleAnalyticsService
         // Obtain OAuth token using Google Service Account JWT if credentials exist
         $accessToken = $this->getServiceAccountAccessToken();
 
-        if (!$accessToken) {
+        if (! $accessToken) {
             throw new \Exception('Gagal mendapatkan access token Google Service Account.');
         }
 
@@ -107,12 +111,12 @@ class GoogleAnalyticsService
                 ['name' => 'averageSessionDuration'],
             ],
             'orderBys' => [
-                ['dimension' => ['dimensionName' => 'date'], 'desc' => false]
-            ]
+                ['dimension' => ['dimensionName' => 'date'], 'desc' => false],
+            ],
         ]);
 
-        if (!$trendResponse->successful()) {
-            throw new \Exception('GA4 API Error: ' . ($trendResponse->json('error.message') ?? $trendResponse->body()));
+        if (! $trendResponse->successful()) {
+            throw new \Exception('GA4 API Error: '.($trendResponse->json('error.message') ?? $trendResponse->body()));
         }
 
         $trendData = $trendResponse->json();
@@ -128,8 +132,8 @@ class GoogleAnalyticsService
             ],
             'limit' => 10,
             'orderBys' => [
-                ['metric' => ['metricName' => 'screenPageViews'], 'desc' => true]
-            ]
+                ['metric' => ['metricName' => 'screenPageViews'], 'desc' => true],
+            ],
         ]);
 
         // Query device category
@@ -148,13 +152,13 @@ class GoogleAnalyticsService
     protected function getServiceAccountAccessToken(): ?string
     {
         $credentials = null;
-        if (!empty($this->credentialsPath) && file_exists(base_path($this->credentialsPath))) {
+        if (! empty($this->credentialsPath) && file_exists(base_path($this->credentialsPath))) {
             $credentials = json_decode(file_get_contents(base_path($this->credentialsPath)), true);
-        } elseif (!empty($this->credentialsJson)) {
+        } elseif (! empty($this->credentialsJson)) {
             $credentials = json_decode($this->credentialsJson, true);
         }
 
-        if (!$credentials || empty($credentials['client_email']) || empty($credentials['private_key'])) {
+        if (! $credentials || empty($credentials['client_email']) || empty($credentials['private_key'])) {
             return null;
         }
 
@@ -170,12 +174,12 @@ class GoogleAnalyticsService
 
         $signature = '';
         $privateKey = openssl_pkey_get_private($credentials['private_key']);
-        if (!$privateKey) {
+        if (! $privateKey) {
             return null;
         }
 
         openssl_sign("{$jwtHeader}.{$jwtClaim}", $signature, $privateKey, OPENSSL_ALGO_SHA256);
-        $jwt = "{$jwtHeader}.{$jwtClaim}." . $this->base64UrlEncode($signature);
+        $jwt = "{$jwtHeader}.{$jwtClaim}.".$this->base64UrlEncode($signature);
 
         $response = Http::asForm()->post('https://oauth2.googleapis.com/token', [
             'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
@@ -245,7 +249,7 @@ class GoogleAnalyticsService
                 'title' => $row['dimensionValues'][1]['value'] ?? 'Untitled',
                 'pageviews' => (int) ($row['metricValues'][0]['value'] ?? 0),
                 'users' => (int) ($row['metricValues'][1]['value'] ?? 0),
-                'bounce_rate' => round(((float) ($row['metricValues'][2]['value'] ?? 0)) * 100, 1) . '%',
+                'bounce_rate' => round(((float) ($row['metricValues'][2]['value'] ?? 0)) * 100, 1).'%',
             ];
         }
 
@@ -258,7 +262,7 @@ class GoogleAnalyticsService
             $devices[] = [
                 'category' => ucfirst($category),
                 'users' => $count,
-                'color' => $deviceColors[$category] ?? '#94A3B8'
+                'color' => $deviceColors[$category] ?? '#94A3B8',
             ];
         }
 
@@ -325,7 +329,7 @@ class GoogleAnalyticsService
             'is_demo' => true,
             'property_id' => $this->propertyId ?: 'G-XXXXXXXXXX (Belum disetel)',
             'days' => $days,
-            'last_updated' => Carbon::now()->isoFormat('D MMMM Y, HH:mm') . ' (Data Pratinjau / Demo)',
+            'last_updated' => Carbon::now()->isoFormat('D MMMM Y, HH:mm').' (Data Pratinjau / Demo)',
             'totals' => [
                 'users' => number_format($totalUsers),
                 'sessions' => number_format($totalSessions),

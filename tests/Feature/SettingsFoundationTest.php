@@ -28,6 +28,7 @@ class SettingsFoundationTest extends TestCase
         $settings->active_storage_disk = 'public';
         $settings->save();
     }
+
     /**
      * Test that WebSettings is loaded properly and accessible via helper.
      */

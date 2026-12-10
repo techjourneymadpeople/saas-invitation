@@ -46,7 +46,6 @@ return new class extends SettingsMigration
         $this->migrator->add('website.maintenance_message', 'Kami sedang melakukan peningkatan sistem website publik untuk memberikan pengalaman terbaik. Silakan kembali dalam beberapa saat.');
         $this->migrator->add('website.maintenance_estimated_end', null);
 
-
         // ==========================================
         // 2. PENGATURAN SISTEM (Group: system)
         // ==========================================
@@ -66,7 +65,6 @@ return new class extends SettingsMigration
         $this->migrator->add('system.max_upload_file_bytes', 10485760);  // 10 MB
         $this->migrator->add('system.storage_warning_threshold_percent', 80); // 80%
         $this->migrator->add('system.active_storage_disk', 'public');
-
 
         // ==========================================
         // 3. BRANDING ADMIN PANEL (Group: admin_branding)

@@ -102,6 +102,7 @@ class Article extends Model
         if ($categoryId) {
             return $query->where('category_id', $categoryId);
         }
+
         return $query;
     }
 
@@ -111,6 +112,7 @@ class Article extends Model
     public function getReadingTimeAttribute(): int
     {
         $words = str_word_count(strip_tags($this->content ?? ''));
+
         return max(1, (int) ceil($words / 200));
     }
 
@@ -122,18 +124,18 @@ class Article extends Model
         $score = 0;
 
         // 1. Meta Title present (20 pts)
-        if (!empty($this->meta_title) || (strlen($this->title) >= 20 && strlen($this->title) <= 70)) {
+        if (! empty($this->meta_title) || (strlen($this->title) >= 20 && strlen($this->title) <= 70)) {
             $score += 20;
         }
 
         // 2. Meta Description present (20 pts)
         $desc = $this->meta_description ?: $this->excerpt;
-        if (!empty($desc) && strlen($desc) >= 60) {
+        if (! empty($desc) && strlen($desc) >= 60) {
             $score += 20;
         }
 
         // 3. Focus keyword present & included in title/content (20 pts)
-        if (!empty($this->focus_keyword)) {
+        if (! empty($this->focus_keyword)) {
             $kw = strtolower($this->focus_keyword);
             if (str_contains(strtolower($this->title), $kw)) {
                 $score += 15;
@@ -146,7 +148,7 @@ class Article extends Model
         }
 
         // 4. Featured image present (20 pts)
-        if (!empty($this->featured_image)) {
+        if (! empty($this->featured_image)) {
             $score += 20;
         }
 
@@ -169,6 +171,7 @@ class Article extends Model
         if (is_array($this->tags)) {
             return implode(', ', $this->tags);
         }
+
         return '';
     }
 

@@ -27,8 +27,8 @@ class MediaController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('file_name', 'like', "%{$search}%")
-                  ->orWhere('alt_text', 'like', "%{$search}%");
+                    ->orWhere('file_name', 'like', "%{$search}%")
+                    ->orWhere('alt_text', 'like', "%{$search}%");
             });
         }
 
@@ -41,10 +41,10 @@ class MediaController extends Controller
         if ($dateFilter = $request->input('date')) {
             if ($dateFilter === 'this_month') {
                 $query->whereMonth('created_at', now()->month)
-                      ->whereYear('created_at', now()->year);
+                    ->whereYear('created_at', now()->year);
             } elseif ($dateFilter === 'last_month') {
                 $query->whereMonth('created_at', now()->subMonth()->month)
-                      ->whereYear('created_at', now()->subMonth()->year);
+                    ->whereYear('created_at', now()->subMonth()->year);
             } elseif ($dateFilter === 'this_year') {
                 $query->whereYear('created_at', now()->year);
             }
@@ -59,7 +59,7 @@ class MediaController extends Controller
             } elseif ($type === 'document') {
                 $query->where(function ($q) {
                     $q->where('mime_type', 'not like', 'image/%')
-                      ->where('mime_type', 'not like', 'video/%');
+                        ->where('mime_type', 'not like', 'video/%');
                 });
             }
         }
@@ -105,7 +105,7 @@ class MediaController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('file_name', 'like', "%{$search}%");
+                    ->orWhere('file_name', 'like', "%{$search}%");
             });
         }
 
@@ -117,7 +117,7 @@ class MediaController extends Controller
             } elseif ($type === 'document') {
                 $query->where(function ($q) {
                     $q->where('mime_type', 'not like', 'image/%')
-                      ->where('mime_type', 'not like', 'video/%');
+                        ->where('mime_type', 'not like', 'video/%');
                 });
             }
         }
@@ -139,7 +139,7 @@ class MediaController extends Controller
     public function store(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
-        if (!$user->hasRole('super-admin') && !$user->can('media-create')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('media-create')) {
             abort(403, 'Anda tidak memiliki hak akses untuk mengunggah berkas media.');
         }
 
@@ -154,6 +154,7 @@ class MediaController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => 'Tidak ada berkas yang diunggah.'], 422);
             }
+
             return back()->with('error', 'Tidak ada berkas yang diunggah.');
         }
 
@@ -164,8 +165,9 @@ class MediaController extends Controller
             $category = $this->mediaService->detectCategory($file);
             $fileName = $file->getClientOriginalName();
 
-            if (!$category) {
+            if (! $category) {
                 $errors[] = "Berkas '{$fileName}' memiliki format yang tidak didukung. Format yang diizinkan: Gambar (maks 10MB), Video (maks 100MB), atau Dokumen (maks 10MB).";
+
                 continue;
             }
 
@@ -183,7 +185,7 @@ class MediaController extends Controller
             }
         }
 
-        if (!empty($errors)) {
+        if (! empty($errors)) {
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
@@ -191,6 +193,7 @@ class MediaController extends Controller
                     'errors' => ['files' => $errors, 'file' => $errors],
                 ], 422);
             }
+
             return back()->with('error', implode(' ', $errors))->withErrors(['files' => $errors, 'file' => $errors]);
         }
 
@@ -203,9 +206,10 @@ class MediaController extends Controller
                 $createdMedia[] = $media;
             } catch (\Throwable $e) {
                 if ($request->wantsJson() || $request->ajax()) {
-                    return response()->json(['success' => false, 'message' => 'Gagal mengunggah: ' . $e->getMessage()], 500);
+                    return response()->json(['success' => false, 'message' => 'Gagal mengunggah: '.$e->getMessage()], 500);
                 }
-                return back()->with('error', 'Gagal memproses berkas: ' . $e->getMessage());
+
+                return back()->with('error', 'Gagal memproses berkas: '.$e->getMessage());
             }
         }
 
@@ -229,6 +233,7 @@ class MediaController extends Controller
     public function show(MediaFile $medium): JsonResponse
     {
         $medium->load('user');
+
         return response()->json($medium);
     }
 
@@ -261,7 +266,7 @@ class MediaController extends Controller
     public function destroy(Request $request, MediaFile $medium): JsonResponse|RedirectResponse
     {
         $user = $request->user();
-        if (!$user->hasRole('super-admin') && !$user->can('media-delete')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('media-delete')) {
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus berkas media.');
         }
 
@@ -284,7 +289,7 @@ class MediaController extends Controller
     public function bulkDestroy(Request $request): JsonResponse|RedirectResponse
     {
         $user = $request->user();
-        if (!$user->hasRole('super-admin') && !$user->can('media-delete')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('media-delete')) {
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus berkas media.');
         }
 
@@ -319,14 +324,15 @@ class MediaController extends Controller
     protected function formatBytes(int $bytes): string
     {
         if ($bytes >= 1073741824) {
-            return number_format($bytes / 1073741824, 2) . ' GB';
+            return number_format($bytes / 1073741824, 2).' GB';
         }
         if ($bytes >= 1048576) {
-            return number_format($bytes / 1048576, 2) . ' MB';
+            return number_format($bytes / 1048576, 2).' MB';
         }
         if ($bytes >= 1024) {
-            return number_format($bytes / 1024, 1) . ' KB';
+            return number_format($bytes / 1024, 1).' KB';
         }
-        return $bytes . ' B';
+
+        return $bytes.' B';
     }
 }

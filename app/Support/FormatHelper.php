@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Settings\LocalizationSettings;
+use App\Settings\SystemSettings;
 use Carbon\Carbon;
 
 class FormatHelper
@@ -23,7 +24,7 @@ class FormatHelper
         }
 
         try {
-            $system = app(\App\Settings\SystemSettings::class);
+            $system = app(SystemSettings::class);
             $format = $system->date_format ?? app(LocalizationSettings::class)->date_format ?? 'd F Y';
         } catch (\Throwable $e) {
             $format = 'd F Y';
@@ -48,7 +49,7 @@ class FormatHelper
         }
 
         try {
-            $system = app(\App\Settings\SystemSettings::class);
+            $system = app(SystemSettings::class);
             $format = $system->time_format ?? app(LocalizationSettings::class)->time_format ?? 'H:i';
         } catch (\Throwable $e) {
             $format = 'H:i';
@@ -68,7 +69,7 @@ class FormatHelper
 
         $carbon = $date instanceof Carbon ? $date : Carbon::parse($date);
 
-        return self::date($carbon) . $separator . self::time($carbon);
+        return self::date($carbon).$separator.self::time($carbon);
     }
 
     /**
@@ -76,12 +77,12 @@ class FormatHelper
      */
     public static function currency($amount, bool $withSymbol = true): string
     {
-        if (!is_numeric($amount)) {
+        if (! is_numeric($amount)) {
             return '-';
         }
 
         try {
-            $system = app(\App\Settings\SystemSettings::class);
+            $system = app(SystemSettings::class);
             $symbol = $system->currency_symbol ?? app(LocalizationSettings::class)->currency_symbol ?? 'Rp';
             $currency = $system->currency_code ?? app(LocalizationSettings::class)->currency ?? 'IDR';
         } catch (\Throwable $e) {
@@ -96,7 +97,7 @@ class FormatHelper
         $formatted = number_format((float) $amount, $decimals, $decimalSeparator, $thousandsSeparator);
 
         if ($withSymbol) {
-            return $symbol . ' ' . $formatted;
+            return $symbol.' '.$formatted;
         }
 
         return $formatted;
@@ -107,12 +108,12 @@ class FormatHelper
      */
     public static function number($number, int $decimals = 2): string
     {
-        if (!is_numeric($number)) {
+        if (! is_numeric($number)) {
             return '-';
         }
 
         try {
-            $system = app(\App\Settings\SystemSettings::class);
+            $system = app(SystemSettings::class);
             $format = $system->number_format ?? 'id_ID';
         } catch (\Throwable $e) {
             $format = 'id_ID';
@@ -143,7 +144,8 @@ class FormatHelper
     public static function firstDayOfWeek(): string
     {
         try {
-            $system = app(\App\Settings\SystemSettings::class);
+            $system = app(SystemSettings::class);
+
             return $system->first_day_of_week ?? app(LocalizationSettings::class)->first_day_of_week ?? 'monday';
         } catch (\Throwable $e) {
             return 'monday';

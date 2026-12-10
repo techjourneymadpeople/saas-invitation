@@ -10,10 +10,15 @@ class SystemNotification extends Notification
     use Queueable;
 
     public string $title;
+
     public string $message;
+
     public string $type; // info, success, warning, danger
+
     public ?string $actionUrl;
+
     public ?string $actionLabel;
+
     public ?string $icon;
 
     /**

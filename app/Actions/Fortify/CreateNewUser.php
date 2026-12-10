@@ -3,11 +3,13 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Settings\SystemSettings;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
+use Spatie\Permission\Models\Role;
 
 class CreateNewUser implements CreatesNewUsers
 {
@@ -23,8 +25,8 @@ class CreateNewUser implements CreatesNewUsers
     public function create(array $input): User
     {
         try {
-            $system = app(\App\Settings\SystemSettings::class);
-            if (!$system->allow_registration) {
+            $system = app(SystemSettings::class);
+            if (! $system->allow_registration) {
                 throw ValidationException::withMessages([
                     'email' => ['Pendaftaran akun baru saat ini ditutup oleh Administrator.'],
                 ]);
@@ -55,7 +57,7 @@ class CreateNewUser implements CreatesNewUsers
 
         // Assign standard 'user' role by default if Spatie roles exist
         try {
-            if (\Spatie\Permission\Models\Role::where('name', 'user')->exists()) {
+            if (Role::where('name', 'user')->exists()) {
                 $user->assignRole('user');
             }
         } catch (\Throwable $e) {

@@ -44,7 +44,7 @@ class CategoryController extends Controller
     {
         $validated = $request->validated();
 
-        $validated['slug'] = !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['name']);
+        $validated['slug'] = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['name']);
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['color'] = $validated['color'] ?: '#00B7FF';
         $validated['order'] = $validated['order'] ?? 0;
@@ -61,7 +61,7 @@ class CategoryController extends Controller
     {
         $validated = $request->validated();
 
-        $validated['slug'] = !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['name']);
+        $validated['slug'] = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['name']);
         $validated['is_active'] = $request->boolean('is_active', false);
         $validated['color'] = $validated['color'] ?: '#00B7FF';
 
@@ -76,7 +76,7 @@ class CategoryController extends Controller
     public function destroy(Request $request, Category $category): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->hasRole('super-admin') && !$user->can('category-delete')) {
+        if (! $user->hasRole('super-admin') && ! $user->can('category-delete')) {
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus kategori.');
         }
 
@@ -89,6 +89,6 @@ class CategoryController extends Controller
 
         $category->delete();
 
-        return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dihapus' . ($articleCount > 0 ? " dan {$articleCount} artikel terkait dipindahkan ke 'Tanpa Kategori'." : '.'));
+        return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil dihapus'.($articleCount > 0 ? " dan {$articleCount} artikel terkait dipindahkan ke 'Tanpa Kategori'." : '.'));
     }
 }

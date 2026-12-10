@@ -14,15 +14,19 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VisitorReportController;
+use App\Models\Article;
+use App\Models\Lead;
+use App\Models\MediaFile;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Awal / Landing Page
 Route::get('/', function () {
     $stats = [
-        'articles_count' => \App\Models\Article::where('status', 'published')->count(),
-        'media_count' => \App\Models\MediaFile::count(),
-        'users_count' => \App\Models\User::count(),
-        'leads_count' => \App\Models\Lead::count(),
+        'articles_count' => Article::where('status', 'published')->count(),
+        'media_count' => MediaFile::count(),
+        'users_count' => User::count(),
+        'leads_count' => Lead::count(),
     ];
 
     return view('welcome', compact('stats'));
