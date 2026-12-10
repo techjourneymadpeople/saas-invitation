@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\PermissionRegistrar;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,6 +14,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (config('permission.teams')) {
+            app(PermissionRegistrar::class)->setPermissionsTeamId(0);
+        }
+
         // 1. Seed Roles & Permissions
         $this->call(RolePermissionSeeder::class);
 
