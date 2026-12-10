@@ -194,6 +194,12 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::delete('templates/{template}', [TemplateController::class, 'destroy'])
         ->middleware(['role_or_permission:super-admin|template-delete'])
         ->name('admin.templates.destroy');
+    Route::get('templates/assets', [TemplateBuilderController::class, 'assets'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.assets.index');
+    Route::post('templates/assets', [TemplateBuilderController::class, 'uploadAsset'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.assets.upload');
     Route::get('templates/{template}/builder', [TemplateBuilderController::class, 'show'])
         ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
         ->name('admin.templates.builder');

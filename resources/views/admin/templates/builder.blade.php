@@ -12,6 +12,8 @@
         id="template-builder-app"
         data-load-url="{{ route('admin.templates.builder.load', $template) }}"
         data-save-url="{{ route('admin.templates.builder.save', $template) }}"
+        data-assets-url="{{ route('admin.templates.assets.index') }}"
+        data-upload-url="{{ route('admin.templates.assets.upload') }}"
         data-csrf-token="{{ csrf_token() }}"
         class="h-screen flex flex-col"
     >

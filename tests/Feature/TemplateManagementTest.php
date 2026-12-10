@@ -88,17 +88,16 @@ class TemplateManagementTest extends TestCase
         $admin->unsetRelation('roles')->unsetRelation('permissions');
 
         $this->actingAs($admin)->postJson(route('admin.templates.builder.save', $template), [
-            'data' => ['pages' => [['component' => '<section>Desain V2</section>']]],
-            'html' => '<section>Desain V2</section>',
+            'data' => ['pages' => [['component' => '<section>{{couple.names}}</section>']]],
+            'html' => '<section>{{couple.names}}</section>',
             'css' => 'section{padding:16px;}',
-            'fields' => ['couple.names'],
         ])->assertStatus(200)->assertJsonPath('version', 2);
 
         $v2 = $template->versions()->where('version', 2)->first();
         $this->assertNotNull($v2);
         $this->assertNull($v2->published_at);
-        $this->assertSame('<section>Desain V2</section>', $v2->html);
-        $this->assertSame(['couple.names'], $v2->fields);
+        $this->assertSame('<section>{{couple.names}}</section>', $v2->html);
+        $this->assertSame('couple.names', $v2->fields[0]['key'] ?? null);
 
         // Undangan tetap menunjuk v1
         $this->assertSame($v1->id, $invitation->fresh()->templateVersion->id);

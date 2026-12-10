@@ -8,6 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const loadUrl = root.dataset.loadUrl;
     const saveUrl = root.dataset.saveUrl;
+    const assetsUrl = root.dataset.assetsUrl;
+    const uploadUrl = root.dataset.uploadUrl;
     const csrfToken = root.dataset.csrfToken;
     const statusEl = document.getElementById('builder-save-status');
     const versionBadge = document.getElementById('builder-version-badge');
@@ -110,6 +112,16 @@ document.addEventListener('DOMContentLoaded', () => {
         traitManager: {
             appendTo: '#gjs-traits',
         },
+        assetManager: {
+            upload: uploadUrl,
+            uploadName: 'files',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            autoAdd: true,
+        },
         storageManager: {
             type: 'remote',
             autosave: false,
@@ -138,6 +150,23 @@ document.addEventListener('DOMContentLoaded', () => {
             },
         },
     });
+
+    // Muat daftar aset platform (tenant_id = null) ke Asset Manager
+    if (assetsUrl) {
+        fetch(assetsUrl, {
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        })
+            .then((res) => res.json())
+            .then((result) => {
+                if (result && Array.isArray(result.data)) {
+                    editor.AssetManager.add(result.data);
+                }
+            })
+            .catch((err) => console.error('Gagal memuat aset platform:', err));
+    }
 
     // Daftarkan custom component blok dinamis undangan
     registerInvitationBlocks(editor);

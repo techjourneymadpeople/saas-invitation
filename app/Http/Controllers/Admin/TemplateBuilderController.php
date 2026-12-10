@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveTemplateProjectRequest;
+use App\Models\MediaFile;
 use App\Models\Template;
+use App\Services\MediaService;
 use App\Services\TemplateSanitizer;
+use App\Services\TemplateTokenService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -50,6 +54,7 @@ class TemplateBuilderController extends Controller
         SaveTemplateProjectRequest $request,
         Template $template,
         TemplateSanitizer $sanitizer,
+        TemplateTokenService $tokenService,
     ): JsonResponse {
         Gate::authorize('builder', $template);
 
@@ -61,8 +66,9 @@ class TemplateBuilderController extends Controller
         $sanitizedCss = array_key_exists('css', $validated)
             ? $sanitizer->sanitizeCss($validated['css'])
             : null;
+        $extractedFields = $tokenService->extractFields($sanitizedHtml, $projectData);
 
-        $version = DB::transaction(function () use ($template, $projectData, $validated, $sanitizedHtml, $sanitizedCss) {
+        $version = DB::transaction(function () use ($template, $projectData, $sanitizedHtml, $sanitizedCss, $extractedFields) {
             $latest = $template->latestVersion()->first();
 
             // Template yang sudah terbit tidak diubah di tempat: buat versi draf baru
@@ -73,14 +79,14 @@ class TemplateBuilderController extends Controller
                     'project_data' => $projectData,
                     'html' => $sanitizedHtml,
                     'css' => $sanitizedCss,
-                    'fields' => $validated['fields'] ?? null,
+                    'fields' => $extractedFields,
                 ]);
             } else {
                 $latest->update([
                     'project_data' => $projectData,
                     'html' => $sanitizedHtml ?? $latest->html,
                     'css' => $sanitizedCss ?? $latest->css,
-                    'fields' => $validated['fields'] ?? $latest->fields,
+                    'fields' => $extractedFields,
                 ]);
                 $version = $latest;
             }
@@ -93,7 +99,83 @@ class TemplateBuilderController extends Controller
         return response()->json([
             'status' => 'ok',
             'version' => $version->version,
+            'fields' => $version->fields,
             'saved_at' => now()->toIso8601String(),
         ]);
+    }
+
+    /**
+     * Daftar aset platform (tenant_id = null) untuk Asset Manager GrapesJS.
+     */
+    public function assets(): JsonResponse
+    {
+        // Admin platform mengambil aset platform (tenant_id = null) terlepas dari scope tenant
+        $assets = MediaFile::withoutGlobalScopes()
+            ->whereNull('tenant_id')
+            ->where('mime_type', 'like', 'image/%')
+            ->latest()
+            ->limit(100)
+            ->get()
+            ->map(fn (MediaFile $media) => [
+                'src' => $media->url,
+                'name' => $media->name,
+                'type' => 'image',
+                'width' => $media->width,
+                'height' => $media->height,
+            ])
+            ->values();
+
+        return response()->json([
+            'data' => $assets,
+        ]);
+    }
+
+    /**
+     * Unggah aset platform (tenant_id = null) lewat MediaService (WebP, R2/public) untuk GrapesJS.
+     */
+    public function uploadAsset(Request $request, MediaService $mediaService): JsonResponse
+    {
+        $request->validate([
+            'files' => ['required'],
+            'files.*' => ['file', 'max:10240'],
+        ]);
+
+        $files = $request->file('files');
+        if (! is_array($files)) {
+            $files = $files ? [$files] : [];
+        }
+
+        $uploaded = [];
+        foreach ($files as $file) {
+            try {
+                $media = $mediaService->processAndStore(
+                    $file,
+                    $request->user()?->id,
+                    null,
+                    'platform_template'
+                );
+
+                // Pastikan aset platform memiliki tenant_id = null
+                if ($media->tenant_id !== null) {
+                    $media->forceFill(['tenant_id' => null])->save();
+                }
+
+                $uploaded[] = [
+                    'src' => $media->url,
+                    'name' => $media->name,
+                    'type' => 'image',
+                    'width' => $media->width,
+                    'height' => $media->height,
+                ];
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
+        }
+
+        return response()->json([
+            'data' => $uploaded,
+        ], 201);
     }
 }
