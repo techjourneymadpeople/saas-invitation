@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\App;
 
 use App\Enums\GuestImportStatus;
+use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\StoreGuestImportRequest;
 use App\Jobs\ProcessGuestImportJob;
 use App\Models\Event;
 use App\Models\GuestImport;
 use App\Services\GuestImportService;
+use App\Services\QuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -96,7 +98,7 @@ class GuestImportController extends Controller
         ]);
     }
 
-    public function confirm(Event $event, GuestImport $guestImport): RedirectResponse
+    public function confirm(Event $event, GuestImport $guestImport, QuotaService $quotaService): RedirectResponse
     {
         Gate::authorize('view', $event);
         Gate::authorize('view', $guestImport);
@@ -109,6 +111,14 @@ class GuestImportController extends Controller
             return redirect()
                 ->route('app.events.guests.import.show', [$event, $guestImport])
                 ->with('info', 'Import ini sudah dikonfirmasi atau sedang diproses.');
+        }
+
+        try {
+            $quotaService->ensureCanAddGuests($event, max(1, (int) $guestImport->valid_rows));
+        } catch (QuotaExceededException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->withErrors(['quota' => $e->getMessage()]);
         }
 
         $guestImport->update([

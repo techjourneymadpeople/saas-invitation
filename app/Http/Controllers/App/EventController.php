@@ -4,12 +4,14 @@ namespace App\Http\Controllers\App;
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
+use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\StoreEventRequest;
 use App\Http\Requests\App\UpdateEventRequest;
 use App\Models\Event;
 use App\Models\Invitation;
 use App\Services\InvitationPublishService;
+use App\Services\QuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -41,9 +43,18 @@ class EventController extends Controller
         ]);
     }
 
-    public function store(StoreEventRequest $request): RedirectResponse
+    public function store(StoreEventRequest $request, QuotaService $quotaService): RedirectResponse
     {
         Gate::authorize('create', Event::class);
+
+        try {
+            $quotaService->ensureCanCreateEvent();
+        } catch (QuotaExceededException $e) {
+            return back()
+                ->withInput()
+                ->with('error', $e->getMessage())
+                ->withErrors(['quota' => $e->getMessage()]);
+        }
 
         $data = $request->validated();
         $slug = ! empty($data['slug'])

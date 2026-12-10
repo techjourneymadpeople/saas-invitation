@@ -5,6 +5,7 @@ namespace App\Http\Controllers\App;
 use App\Http\Controllers\Controller;
 use App\Models\MediaFile;
 use App\Services\MediaService;
+use App\Services\QuotaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -55,6 +56,8 @@ class MediaController extends Controller
         ]);
 
         try {
+            app(QuotaService::class)->ensureCanUploadMedia((int) $request->file('file')->getSize());
+
             $media = $this->mediaService->processAndStore(
                 $request->file('file'),
                 $request->user()?->id,

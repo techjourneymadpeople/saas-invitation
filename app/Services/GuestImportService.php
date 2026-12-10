@@ -162,6 +162,7 @@ class GuestImportService
         $skippedCount = 0;
         $failedCount = 0;
         $errors = [];
+        $remainingQuota = app(QuotaService::class)->remainingGuestQuota($event);
 
         foreach (array_chunk($rows, self::CHUNK_SIZE) as $chunk) {
             DB::transaction(function () use (
@@ -174,6 +175,7 @@ class GuestImportService
                 &$skippedCount,
                 &$failedCount,
                 &$errors,
+                &$remainingQuota,
             ): void {
                 foreach ($chunk as $row) {
                     $evaluation = $this->evaluateRow($row, $existingKeys, $existingKeys);
@@ -197,6 +199,18 @@ class GuestImportService
                             'name' => $row['name'],
                             'status' => 'failed',
                             'reason' => $evaluation['reason'],
+                        ];
+
+                        continue;
+                    }
+
+                    if ($remainingQuota !== null && $remainingQuota <= 0) {
+                        $failedCount++;
+                        $errors[] = [
+                            'row' => $row['row'],
+                            'name' => $row['name'],
+                            'status' => 'failed',
+                            'reason' => 'Kuota tamu paket telah penuh.',
                         ];
 
                         continue;
@@ -230,6 +244,10 @@ class GuestImportService
                         'code' => Guest::generateUniqueCode(),
                         'invite_status' => InviteStatus::Pending,
                     ]);
+
+                    if ($remainingQuota !== null) {
+                        $remainingQuota--;
+                    }
 
                     $this->recordDuplicateKeys($row, $existingKeys);
                     $importedCount++;

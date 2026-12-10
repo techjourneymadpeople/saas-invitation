@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\App;
 
 use App\Enums\InviteStatus;
+use App\Exceptions\QuotaExceededException;
 use App\Exports\GuestsExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\StoreGuestRequest;
 use App\Http\Requests\App\UpdateGuestRequest;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Services\QuotaService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,10 +63,19 @@ class GuestController extends Controller
         ]);
     }
 
-    public function store(StoreGuestRequest $request, Event $event): RedirectResponse
+    public function store(StoreGuestRequest $request, Event $event, QuotaService $quotaService): RedirectResponse
     {
         Gate::authorize('view', $event);
         Gate::authorize('create', Guest::class);
+
+        try {
+            $quotaService->ensureCanAddGuests($event, 1);
+        } catch (QuotaExceededException $e) {
+            return back()
+                ->withInput()
+                ->with('error', $e->getMessage())
+                ->withErrors(['quota' => $e->getMessage()]);
+        }
 
         $data = $request->validated();
         $data['invite_status'] = $data['invite_status'] ?? InviteStatus::Pending->value;

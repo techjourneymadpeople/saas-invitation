@@ -94,7 +94,7 @@ Estimasi waktu bersifat kasar, dengan asumsi 1 developer dibantu Antigravity. Ji
 
 - `plans`, `subscriptions`, `orders`, `payments`. Pilih Midtrans atau Xendit.
 - Webhook idempoten, invoice PDF, halaman riwayat pembelian.
-- Penerapan kuota di server: jumlah acara, tamu, media, template premium.
+- Penerapan kuota di server: jumlah acara aktif, tamu per acara, kapasitas media (MB), dan akses template premium (tenant tanpa langganan aktif otomatis memakai kuota paket gratis default).
 - Admin platform: kelola paket, lihat pembayaran, aktivasi manual.
 
 **Selesai jika**: simulasi pembayaran sukses, gagal, dan kedaluwarsa menghasilkan status benar, dan melebihi kuota ditolak.

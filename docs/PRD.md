@@ -22,7 +22,7 @@ Fondasi: Admin Panel Laravel boilerplate Tech Journey Mad People (Fortify + 2FA,
 - Tidak membangun ulang AI Web Builder berbasis Next.js. Laravel adalah satu-satunya backend.
 - Pelanggan belum bisa mengubah desain template (hanya memilih template dan mengisi data).
 - Aplikasi mobile native belum termasuk.
-- Penentuan harga paket ditunda sampai fitur dasar selesai.
+- Paket contoh awal (Gratis/Starter, Personal, WO/Pro) disediakan lewat seeder dan dapat disesuaikan di `plans`; harga final dapat diperbarui sebelum peluncuran.
 
 ## 3. Target Pengguna
 
@@ -181,7 +181,12 @@ Aturan desain template:
 - **WO/EO**: paket berlangganan atau kuota acara dengan multi klien dan staf.
 - **Reseller**: paket white-label (logo, warna, domain sendiri).
 - **Institusi**: lisensi instalasi mandiri dengan data di server sendiri.
-- Nominal paket ditentukan setelah fitur MVP stabil dan biaya operasional (storage, WhatsApp, gateway) diketahui.
+- Paket contoh awal (baseline seeder, dapat diubah dari `plans`):
+  - **Gratis (Starter)**: Rp 0 / 30 hari — maks. 1 acara aktif, 50 tamu/acara, 20 MB media, tanpa template premium, retensi 7 hari.
+  - **Personal**: Rp 99.000 / 90 hari — maks. 1 acara aktif, 300 tamu/acara, 100 MB media, akses template premium, retensi 30 hari.
+  - **WO / Pro**: Rp 299.000 / 365 hari — maks. 10 acara aktif, 1.000 tamu/acara, 500 MB media, akses template premium, retensi 90 hari.
+- Tenant yang belum memiliki langganan aktif otomatis menggunakan kuota paket gratis default.
+- Batas acara (`max_events`) dihitung dari jumlah acara aktif (selain status `expired` dan `archived`).
 
 ## 11. Metrik Keberhasilan
 
@@ -210,5 +215,5 @@ Aturan desain template:
 - Midtrans atau Xendit.
 - Bentuk halaman marketing (Blade di Laravel direkomendasikan, bisa menyusul di akhir).
 - Kapan pelanggan boleh mengubah desain (mode GrapesJS terbatas).
-- Batas kuota media per paket.
+- Batas kuota media per paket (baseline contoh: 20 MB / 100 MB / 500 MB, dapat diubah per paket).
 - Kebijakan custom domain dan SSL otomatis untuk white-label.
