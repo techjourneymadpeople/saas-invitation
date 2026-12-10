@@ -42,9 +42,28 @@ class AppServiceProvider extends ServiceProvider
             app(PermissionRegistrar::class)->setPermissionsTeamId(0);
         }
 
-        // Implicitly grant 'super-admin' role all permissions
+        // Implicitly grant 'super-admin' role all permissions (berlaku global di konteks platform tenant_id = 0)
         Gate::before(function ($user, $ability) {
-            return $user->hasRole('super-admin') ? true : null;
+            if (! config('permission.teams')) {
+                return $user->hasRole('super-admin') ? true : null;
+            }
+
+            $registrar = app(PermissionRegistrar::class);
+            $previousTeamId = $registrar->getPermissionsTeamId();
+
+            if ($previousTeamId !== 0) {
+                $registrar->setPermissionsTeamId(0);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+            }
+
+            $isSuperAdmin = $user->hasRole('super-admin');
+
+            if ($previousTeamId !== 0) {
+                $registrar->setPermissionsTeamId($previousTeamId);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+            }
+
+            return $isSuperAdmin ? true : null;
         });
 
         // Audit Logging for Authentication
