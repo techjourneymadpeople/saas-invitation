@@ -3,6 +3,8 @@
 use App\Http\Controllers\App\DashboardController;
 use App\Http\Controllers\App\EventController;
 use App\Http\Controllers\App\EventSessionController;
+use App\Http\Controllers\App\GuestCategoryController;
+use App\Http\Controllers\App\GuestController;
 use App\Http\Controllers\App\InvitationController;
 use App\Http\Controllers\App\MediaController;
 use App\Http\Controllers\App\TenantSwitchController;
@@ -25,6 +27,15 @@ Route::prefix('app')
         Route::put('events/{event}/sessions/{session}', [EventSessionController::class, 'update'])->name('events.sessions.update');
         Route::delete('events/{event}/sessions/{session}', [EventSessionController::class, 'destroy'])->name('events.sessions.destroy');
         Route::put('events/{event}/invitation', [InvitationController::class, 'update'])->name('events.invitation.update');
+
+        Route::get('events/{event}/guests', [GuestController::class, 'index'])->name('events.guests.index');
+        Route::post('events/{event}/guests', [GuestController::class, 'store'])->name('events.guests.store');
+        Route::put('events/{event}/guests/{guest}', [GuestController::class, 'update'])->name('events.guests.update');
+        Route::delete('events/{event}/guests/{guest}', [GuestController::class, 'destroy'])->name('events.guests.destroy');
+
+        Route::post('events/{event}/guest-categories', [GuestCategoryController::class, 'store'])->name('events.guest-categories.store');
+        Route::put('events/{event}/guest-categories/{category}', [GuestCategoryController::class, 'update'])->name('events.guest-categories.update');
+        Route::delete('events/{event}/guest-categories/{category}', [GuestCategoryController::class, 'destroy'])->name('events.guest-categories.destroy');
 
         Route::get('/media/api', [MediaController::class, 'apiList'])->name('media.api');
         Route::post('/media', [MediaController::class, 'store'])->name('media.store');

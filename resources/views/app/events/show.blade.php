@@ -5,6 +5,9 @@
     >
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
+                <x-button href="{{ route('app.events.guests.index', $event) }}" variant="primary" size="sm">
+                    Kelola Tamu
+                </x-button>
                 <x-button href="{{ route('app.events.edit', $event) }}" variant="secondary" size="sm">
                     Ubah Acara
                 </x-button>

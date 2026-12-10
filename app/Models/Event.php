@@ -93,4 +93,20 @@ class Event extends Model
     {
         return $this->hasOne(Invitation::class)->oldestOfMany();
     }
+
+    /**
+     * Daftar kategori tamu milik acara ini.
+     */
+    public function guestCategories(): HasMany
+    {
+        return $this->hasMany(GuestCategory::class)->orderBy('name');
+    }
+
+    /**
+     * Daftar tamu milik acara ini.
+     */
+    public function guests(): HasMany
+    {
+        return $this->hasMany(Guest::class);
+    }
 }
