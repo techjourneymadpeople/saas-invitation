@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
+use App\Services\InvitationRenderer;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +53,15 @@ class Event extends Model
             'retention_notified_at' => 'datetime',
             'guests_purged_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (Event $event): void {
+            $event->invitations()->pluck('id')->each(
+                fn (int $id) => InvitationRenderer::invalidateCache($id)
+            );
+        });
     }
 
     /**
@@ -112,5 +122,29 @@ class Event extends Model
     public function guests(): HasMany
     {
         return $this->hasMany(Guest::class);
+    }
+
+    /**
+     * Daftar konfirmasi kehadiran (RSVP) acara ini.
+     */
+    public function rsvps(): HasMany
+    {
+        return $this->hasMany(Rsvp::class);
+    }
+
+    /**
+     * Daftar ucapan buku tamu acara ini.
+     */
+    public function wishes(): HasMany
+    {
+        return $this->hasMany(Wish::class);
+    }
+
+    /**
+     * Daftar rekening/QRIS amplop digital acara ini.
+     */
+    public function giftAccounts(): HasMany
+    {
+        return $this->hasMany(GiftAccount::class)->orderBy('sort');
     }
 }

@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\TemplateBuilderController;
 use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VisitorReportController;
+use App\Http\Controllers\PublicInvitationController;
 use App\Models\Article;
 use App\Models\Lead;
 use App\Models\MediaFile;
@@ -213,3 +214,9 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
         ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
         ->name('admin.templates.builder.save');
 });
+
+// Halaman Undangan Publik (harus berada di paling bawah agar tidak menimpa rute sistem/admin/app)
+Route::get('/{slug}', [PublicInvitationController::class, 'show'])
+    ->where('slug', '[A-Za-z0-9\-_]+')
+    ->middleware('throttle:120,1')
+    ->name('public.invitation.show');

@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\EventStatus;
+use App\Enums\InviteStatus;
+use App\Enums\WishStatus;
+use App\Models\Guest;
+use App\Models\Invitation;
+use App\Services\InvitationRenderer;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+class PublicInvitationController extends Controller
+{
+    public function show(Request $request, string $slug, InvitationRenderer $renderer): Response
+    {
+        // Rute publik mencari undangan berdasarkan slug unik global lintas tenant
+        $invitation = Invitation::withoutGlobalScopes()
+            ->with(['event.sessions', 'templateVersion.template'])
+            ->where('slug', $slug)
+            ->first();
+
+        if (! $invitation || ! $invitation->event) {
+            return $this->applySecurityHeaders(
+                response()->view('public.unavailable', [
+                    'reason' => 'not_found',
+                    'title' => 'Undangan Tidak Ditemukan',
+                    'message' => 'Tautan undangan yang Anda buka tidak ditemukan atau sudah dihapus.',
+                    'eventName' => null,
+                ], 404)
+            );
+        }
+
+        $event = $invitation->event;
+        if (
+            in_array($event->status, [EventStatus::Archived, EventStatus::Expired], true)
+            || ($event->expires_at !== null && $event->expires_at->isPast())
+        ) {
+            return $this->applySecurityHeaders(
+                response()->view('public.unavailable', [
+                    'reason' => 'expired',
+                    'title' => 'Undangan Kedaluwarsa',
+                    'message' => 'Masa aktif undangan ini telah berakhir dan tidak lagi dapat diakses.',
+                    'eventName' => $event->name,
+                ], 404)
+            );
+        }
+
+        if (! $invitation->is_published) {
+            return $this->applySecurityHeaders(
+                response()->view('public.unavailable', [
+                    'reason' => 'unpublished',
+                    'title' => 'Undangan Tidak Tersedia',
+                    'message' => 'Undangan ini sedang ditarik atau belum diterbitkan oleh pemilik acara.',
+                    'eventName' => $event->name,
+                ], 404)
+            );
+        }
+
+        $guest = null;
+        $guestCode = trim((string) $request->query('to', ''));
+
+        if ($guestCode !== '') {
+            // Pencarian tamu dikunci ke tenant_id dan event_id undangan ini agar data tamu acara lain tidak bocor
+            $guest = Guest::withoutGlobalScopes()
+                ->where('tenant_id', $invitation->tenant_id)
+                ->where('event_id', $invitation->event_id)
+                ->where('code', $guestCode)
+                ->first();
+
+            if ($guest && $guest->invite_status !== InviteStatus::Opened) {
+                $guest->forceFill(['invite_status' => InviteStatus::Opened])->save();
+            }
+        }
+
+        $rendered = $renderer->render($invitation, $guest);
+        $tokenData = $rendered['token_data'];
+
+        $ogTitle = $invitation->title ?: $event->name;
+        $ogDescription = data_get($tokenData, 'invitation.greeting')
+            ?: "Undangan {$event->type->label()} — {$event->name}";
+        $rawImage = data_get($tokenData, 'couple.photo')
+            ?: $invitation->templateVersion?->template?->thumbnail_url
+            ?: web_setting('meta_og_image', '/og-image.jpg');
+        $ogImage = str_starts_with((string) $rawImage, 'http')
+            ? (string) $rawImage
+            : url('/'.ltrim((string) $rawImage, '/'));
+
+        $approvedWishes = $event->wishes()
+            ->where('status', WishStatus::Approved)
+            ->latest()
+            ->limit(20)
+            ->get()
+            ->map(fn ($wish) => [
+                'id' => $wish->id,
+                'author_name' => $wish->author_name,
+                'message' => $wish->message,
+                'created_at_human' => $wish->created_at?->diffForHumans() ?? 'Baru saja',
+            ]);
+
+        $giftAccounts = $event->giftAccounts()
+            ->where('is_active', true)
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->get()
+            ->map(fn ($account) => [
+                'id' => $account->id,
+                'type' => $account->type->value,
+                'provider' => $account->provider,
+                'account_number' => $account->account_number,
+                'account_name' => $account->account_name,
+                'qris_image_url' => $account->qris_image_url,
+            ]);
+
+        $response = response()->view('public.invitation', [
+            'invitation' => $invitation,
+            'event' => $event,
+            'guest' => $guest,
+            'renderedHtml' => $rendered['html'],
+            'renderedCss' => $rendered['css'],
+            'tokenData' => $tokenData,
+            'music' => $rendered['music'],
+            'approvedWishes' => $approvedWishes,
+            'giftAccounts' => $giftAccounts,
+            'ogTitle' => $ogTitle,
+            'ogDescription' => $ogDescription,
+            'ogImage' => $ogImage,
+        ]);
+
+        return $this->applySecurityHeaders($response);
+    }
+
+    protected function applySecurityHeaders(Response $response): Response
+    {
+        $csp = implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com data:",
+            "img-src 'self' https: data: blob:",
+            "media-src 'self' https: blob:",
+            'frame-src https://maps.google.com https://www.google.com',
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "frame-ancestors 'self'",
+        ]);
+
+        $response->headers->set('Content-Security-Policy', $csp);
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        return $response;
+    }
+}

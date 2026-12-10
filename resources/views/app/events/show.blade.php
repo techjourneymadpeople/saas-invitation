@@ -5,8 +5,17 @@
     >
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
+                <x-button href="{{ route('app.events.invitation.customize', $event) }}" variant="gradient" size="sm">
+                    Desain &amp; Isi Undangan
+                </x-button>
+                <x-button href="{{ route('app.events.invitation.preview', $event) }}" variant="secondary" size="sm" target="_blank">
+                    Pratinjau
+                </x-button>
                 <x-button href="{{ route('app.events.guests.index', $event) }}" variant="primary" size="sm">
                     Kelola Tamu
+                </x-button>
+                <x-button href="{{ route('app.events.interactions.index', $event) }}" variant="secondary" size="sm">
+                    RSVP, Ucapan &amp; Amplop
                 </x-button>
                 <x-button href="{{ route('app.events.edit', $event) }}" variant="secondary" size="sm">
                     Ubah Acara
@@ -39,6 +48,73 @@
                         <dd class="mt-1 font-mono text-xs text-slate-700">/{{ $event->slug }} &bull; {{ $event->timezone }}</dd>
                     </div>
                 </dl>
+            </x-card>
+
+            <x-card title="Status Publikasi Undangan">
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-semibold text-slate-800">Status Undangan:</span>
+                                @if ($invitation?->is_published)
+                                    <x-badge variant="success">Terbit (Publik)</x-badge>
+                                @else
+                                    <x-badge variant="secondary">Draft / Ditarik</x-badge>
+                                @endif
+                            </div>
+                            @if ($invitation)
+                                <p class="text-xs text-slate-500">
+                                    Tautan publik:
+                                    <a href="{{ url('/' . $invitation->slug) }}" target="_blank" class="font-mono text-[#00B7FF] hover:underline">
+                                        {{ url('/' . $invitation->slug) }}
+                                    </a>
+                                </p>
+                            @endif
+                        </div>
+
+                        @if ($invitation)
+                            <div class="flex items-center gap-2">
+                                @if ($invitation->is_published)
+                                    <form method="POST" action="{{ route('app.events.invitation.unpublish', $event) }}">
+                                        @csrf
+                                        <x-button type="submit" variant="secondary" size="sm">
+                                            Tarik Undangan (Unpublish)
+                                        </x-button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('app.events.invitation.publish', $event) }}">
+                                        @csrf
+                                        <x-button type="submit" variant="gradient" size="sm">
+                                            Terbitkan Undangan
+                                        </x-button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+
+                    @if ($errors->has('publish'))
+                        <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 space-y-1">
+                            <p class="font-semibold">Undangan belum dapat diterbitkan:</p>
+                            <ul class="list-disc list-inside space-y-0.5">
+                                @foreach ($errors->get('publish') as $publishErr)
+                                    @foreach ((array) $publishErr as $msg)
+                                        <li>{{ $msg }}</li>
+                                    @endforeach
+                                @endforeach
+                            </ul>
+                        </div>
+                    @elseif (! $invitation?->is_published && ! empty($publishMissing))
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 space-y-1">
+                            <p class="font-semibold">Kelengkapan sebelum terbit:</p>
+                            <ul class="list-disc list-inside space-y-0.5">
+                                @foreach ($publishMissing as $missingItem)
+                                    <li>{{ $missingItem }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                </div>
             </x-card>
 
             <x-card title="Undangan Digital (Tema Sementara)">

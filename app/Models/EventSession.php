@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\InvitationRenderer;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +43,20 @@ class EventSession extends Model
             'lng' => 'decimal:7',
             'sort' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        $invalidate = function (EventSession $session): void {
+            Invitation::withoutGlobalScopes()
+                ->where('tenant_id', $session->tenant_id)
+                ->where('event_id', $session->event_id)
+                ->pluck('id')
+                ->each(fn (int $id) => InvitationRenderer::invalidateCache($id));
+        };
+
+        static::saved($invalidate);
+        static::deleted($invalidate);
     }
 
     /**

@@ -12,9 +12,12 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -90,6 +93,19 @@ class AppServiceProvider extends ServiceProvider
 
         // Register Global Blade Directives
         $this->registerBladeDirectives();
+
+        // Rate limiter untuk endpoint publik (RSVP & Buku Tamu)
+        RateLimiter::for('public-rsvp', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip().'|'.(string) $request->route('slug'));
+        });
+
+        RateLimiter::for('public-wishes', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip().'|'.(string) $request->route('slug'));
+        });
+
+        RateLimiter::for('public-read', function (Request $request) {
+            return Limit::perMinute(60)->by($request->ip().'|'.(string) $request->route('slug'));
+        });
     }
 
     /**

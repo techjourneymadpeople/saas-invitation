@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\InvitationRenderer;
 use App\Services\TemplateSanitizer;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,17 @@ class TemplateVersion extends Model
             'fields' => 'array',
             'published_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (TemplateVersion $version): void {
+            // Invalidate cache undangan lintas tenant yang memakai versi template ini
+            Invitation::withoutGlobalScopes()
+                ->where('template_version_id', $version->id)
+                ->pluck('id')
+                ->each(fn (int $id) => InvitationRenderer::invalidateCache($id));
+        });
     }
 
     public function template(): BelongsTo
