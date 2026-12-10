@@ -30,6 +30,9 @@ Route::prefix('app')
         Route::put('events/{event}/sessions/{session}', [EventSessionController::class, 'update'])->name('events.sessions.update');
         Route::delete('events/{event}/sessions/{session}', [EventSessionController::class, 'destroy'])->name('events.sessions.destroy');
         Route::put('events/{event}/invitation', [InvitationController::class, 'update'])->name('events.invitation.update');
+        Route::post('events/{event}/invitation/publish', [InvitationController::class, 'publish'])->name('events.invitation.publish');
+        Route::post('events/{event}/invitation/unpublish', [InvitationController::class, 'unpublish'])->name('events.invitation.unpublish');
+        Route::get('events/{event}/invitation/check-slug', [InvitationController::class, 'checkSlug'])->name('events.invitation.check-slug');
         Route::get('events/{event}/invitation/customize', [InvitationCustomizationController::class, 'edit'])->name('events.invitation.customize');
         Route::post('events/{event}/invitation/template', [InvitationCustomizationController::class, 'selectTemplate'])->name('events.invitation.template');
         Route::put('events/{event}/invitation/content', [InvitationCustomizationController::class, 'updateContent'])->name('events.invitation.content');

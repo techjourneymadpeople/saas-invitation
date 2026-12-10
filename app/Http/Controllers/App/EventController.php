@@ -9,6 +9,7 @@ use App\Http\Requests\App\StoreEventRequest;
 use App\Http\Requests\App\UpdateEventRequest;
 use App\Models\Event;
 use App\Models\Invitation;
+use App\Services\InvitationPublishService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -82,16 +83,18 @@ class EventController extends Controller
             ->with('success', "Acara '{$event->name}' berhasil dibuat.");
     }
 
-    public function show(Event $event): View
+    public function show(Event $event, InvitationPublishService $publishService): View
     {
         Gate::authorize('view', $event);
 
-        $event->load(['sessions', 'primaryInvitation']);
+        $event->load(['sessions', 'primaryInvitation.templateVersion']);
+        $invitation = $event->primaryInvitation;
 
         return view('app.events.show', [
             'event' => $event,
-            'invitation' => $event->primaryInvitation,
+            'invitation' => $invitation,
             'themeOptions' => Invitation::temporaryThemeOptions(),
+            'publishMissing' => $publishService->validateCompleteness($event, $invitation),
         ]);
     }
 

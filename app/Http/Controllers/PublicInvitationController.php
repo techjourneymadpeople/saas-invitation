@@ -15,15 +15,21 @@ class PublicInvitationController extends Controller
 {
     public function show(Request $request, string $slug, InvitationRenderer $renderer): Response
     {
-        // Rute publik mencari undangan terbit berdasarkan slug unik global lintas tenant
+        // Rute publik mencari undangan berdasarkan slug unik global lintas tenant
         $invitation = Invitation::withoutGlobalScopes()
             ->with(['event.sessions', 'templateVersion.template'])
             ->where('slug', $slug)
-            ->where('is_published', true)
             ->first();
 
         if (! $invitation || ! $invitation->event) {
-            abort(404);
+            return $this->applySecurityHeaders(
+                response()->view('public.unavailable', [
+                    'reason' => 'not_found',
+                    'title' => 'Undangan Tidak Ditemukan',
+                    'message' => 'Tautan undangan yang Anda buka tidak ditemukan atau sudah dihapus.',
+                    'eventName' => null,
+                ], 404)
+            );
         }
 
         $event = $invitation->event;
@@ -31,7 +37,25 @@ class PublicInvitationController extends Controller
             in_array($event->status, [EventStatus::Archived, EventStatus::Expired], true)
             || ($event->expires_at !== null && $event->expires_at->isPast())
         ) {
-            abort(404);
+            return $this->applySecurityHeaders(
+                response()->view('public.unavailable', [
+                    'reason' => 'expired',
+                    'title' => 'Undangan Kedaluwarsa',
+                    'message' => 'Masa aktif undangan ini telah berakhir dan tidak lagi dapat diakses.',
+                    'eventName' => $event->name,
+                ], 404)
+            );
+        }
+
+        if (! $invitation->is_published) {
+            return $this->applySecurityHeaders(
+                response()->view('public.unavailable', [
+                    'reason' => 'unpublished',
+                    'title' => 'Undangan Tidak Tersedia',
+                    'message' => 'Undangan ini sedang ditarik atau belum diterbitkan oleh pemilik acara.',
+                    'eventName' => $event->name,
+                ], 404)
+            );
         }
 
         $guest = null;

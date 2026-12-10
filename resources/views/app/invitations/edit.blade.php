@@ -176,8 +176,70 @@
             </x-card>
         </div>
 
-        <!-- Kolom Kanan: Unggah Musik Sendiri -->
+        <!-- Kolom Kanan: Publikasi & Unggah Musik Sendiri -->
         <div class="space-y-6">
+            <x-card title="Publikasi Undangan">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Status</span>
+                        @if ($invitation?->is_published)
+                            <x-badge variant="success">Terbit</x-badge>
+                        @else
+                            <x-badge variant="secondary">Draft / Ditarik</x-badge>
+                        @endif
+                    </div>
+
+                    @if ($errors->has('publish'))
+                        <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 space-y-1">
+                            @foreach ($errors->get('publish') as $publishErr)
+                                @foreach ((array) $publishErr as $msg)
+                                    <p>{{ $msg }}</p>
+                                @endforeach
+                            @endforeach
+                        </div>
+                    @elseif (! $invitation?->is_published && ! empty($publishMissing))
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 space-y-1">
+                            <p class="font-semibold">Lengkapi sebelum terbit:</p>
+                            <ul class="list-disc list-inside space-y-0.5">
+                                @foreach ($publishMissing as $missingItem)
+                                    <li>{{ $missingItem }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    @if ($invitation)
+                        @if ($invitation->is_published)
+                            <div class="text-xs text-slate-600 break-all">
+                                URL Publik:
+                                <a href="{{ url('/' . $invitation->slug) }}" target="_blank" class="font-mono text-[#00B7FF] hover:underline">
+                                    {{ url('/' . $invitation->slug) }}
+                                </a>
+                            </div>
+                            <form method="POST" action="{{ route('app.events.invitation.unpublish', $event) }}">
+                                @csrf
+                                <x-button type="submit" variant="secondary" class="w-full justify-center">
+                                    Tarik Undangan (Unpublish)
+                                </x-button>
+                            </form>
+                        @else
+                            <form method="POST" action="{{ route('app.events.invitation.publish', $event) }}" class="space-y-3">
+                                @csrf
+                                <x-input
+                                    label="Slug Undangan Publik"
+                                    name="slug"
+                                    :value="old('slug', $invitation->slug)"
+                                    :required="true"
+                                />
+                                <x-button type="submit" variant="gradient" class="w-full justify-center">
+                                    Terbitkan Undangan
+                                </x-button>
+                            </form>
+                        @endif
+                    @endif
+                </div>
+            </x-card>
+
             <x-card title="Unggah Musik Latar">
                 <form method="POST" action="{{ route('app.events.invitation.music', $event) }}" enctype="multipart/form-data" class="space-y-4">
                     @csrf

@@ -10,6 +10,7 @@ use App\Http\Requests\App\UploadInvitationMusicRequest;
 use App\Models\Event;
 use App\Models\MusicTrack;
 use App\Models\Template;
+use App\Services\InvitationPublishService;
 use App\Services\MediaService;
 use App\Services\TemplateTokenService;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,7 @@ use Illuminate\View\View;
 
 class InvitationCustomizationController extends Controller
 {
-    public function edit(Event $event): View
+    public function edit(Event $event, InvitationPublishService $publishService): View
     {
         Gate::authorize('update', $event);
 
@@ -46,6 +47,7 @@ class InvitationCustomizationController extends Controller
             'templates' => $templates,
             'fields' => $fields,
             'musicTracks' => $musicTracks,
+            'publishMissing' => $publishService->validateCompleteness($event, $invitation),
         ]);
     }
 
