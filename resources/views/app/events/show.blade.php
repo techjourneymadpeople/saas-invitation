@@ -14,6 +14,9 @@
                 <x-button href="{{ route('app.events.guests.index', $event) }}" variant="primary" size="sm">
                     Kelola Tamu
                 </x-button>
+                <x-button href="{{ route('app.events.interactions.index', $event) }}" variant="secondary" size="sm">
+                    RSVP, Ucapan &amp; Amplop
+                </x-button>
                 <x-button href="{{ route('app.events.edit', $event) }}" variant="secondary" size="sm">
                     Ubah Acara
                 </x-button>

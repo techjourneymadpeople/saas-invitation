@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\EventStatus;
 use App\Enums\InviteStatus;
+use App\Enums\WishStatus;
 use App\Models\Guest;
 use App\Models\Invitation;
 use App\Services\InvitationRenderer;
@@ -62,6 +63,32 @@ class PublicInvitationController extends Controller
             ? (string) $rawImage
             : url('/'.ltrim((string) $rawImage, '/'));
 
+        $approvedWishes = $event->wishes()
+            ->where('status', WishStatus::Approved)
+            ->latest()
+            ->limit(20)
+            ->get()
+            ->map(fn ($wish) => [
+                'id' => $wish->id,
+                'author_name' => $wish->author_name,
+                'message' => $wish->message,
+                'created_at_human' => $wish->created_at?->diffForHumans() ?? 'Baru saja',
+            ]);
+
+        $giftAccounts = $event->giftAccounts()
+            ->where('is_active', true)
+            ->orderBy('sort')
+            ->orderBy('id')
+            ->get()
+            ->map(fn ($account) => [
+                'id' => $account->id,
+                'type' => $account->type->value,
+                'provider' => $account->provider,
+                'account_number' => $account->account_number,
+                'account_name' => $account->account_name,
+                'qris_image_url' => $account->qris_image_url,
+            ]);
+
         $response = response()->view('public.invitation', [
             'invitation' => $invitation,
             'event' => $event,
@@ -70,6 +97,8 @@ class PublicInvitationController extends Controller
             'renderedCss' => $rendered['css'],
             'tokenData' => $tokenData,
             'music' => $rendered['music'],
+            'approvedWishes' => $approvedWishes,
+            'giftAccounts' => $giftAccounts,
             'ogTitle' => $ogTitle,
             'ogDescription' => $ogDescription,
             'ogImage' => $ogImage,

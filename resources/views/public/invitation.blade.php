@@ -47,8 +47,9 @@
                 :invitation-slug="$invitation->slug"
                 :guest-code="$guest?->code"
                 :guest-name="$guest?->name"
+                :wishes="$approvedWishes ?? []"
             />
-            <x-invitation.gift />
+            <x-invitation.gift :accounts="$giftAccounts ?? []" />
             @if ($music)
                 <x-invitation.music
                     :title="$music['title'] ?? 'Musik Latar'"

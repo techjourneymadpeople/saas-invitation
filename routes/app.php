@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\App\DashboardController;
 use App\Http\Controllers\App\EventController;
+use App\Http\Controllers\App\EventInteractionController;
 use App\Http\Controllers\App\EventSessionController;
 use App\Http\Controllers\App\GuestCategoryController;
 use App\Http\Controllers\App\GuestController;
@@ -34,6 +35,13 @@ Route::prefix('app')
         Route::put('events/{event}/invitation/content', [InvitationCustomizationController::class, 'updateContent'])->name('events.invitation.content');
         Route::post('events/{event}/invitation/music', [InvitationCustomizationController::class, 'uploadMusic'])->name('events.invitation.music');
         Route::get('events/{event}/invitation/preview', [InvitationCustomizationController::class, 'preview'])->name('events.invitation.preview');
+
+        Route::get('events/{event}/interactions', [EventInteractionController::class, 'index'])->name('events.interactions.index');
+        Route::post('events/{event}/wishes/{wish}/approve', [EventInteractionController::class, 'approveWish'])->name('events.wishes.approve');
+        Route::post('events/{event}/wishes/{wish}/reject', [EventInteractionController::class, 'rejectWish'])->name('events.wishes.reject');
+        Route::delete('events/{event}/wishes/{wish}', [EventInteractionController::class, 'destroyWish'])->name('events.wishes.destroy');
+        Route::post('events/{event}/gift-accounts', [EventInteractionController::class, 'storeGiftAccount'])->name('events.gift-accounts.store');
+        Route::delete('events/{event}/gift-accounts/{giftAccount}', [EventInteractionController::class, 'destroyGiftAccount'])->name('events.gift-accounts.destroy');
 
         Route::get('events/{event}/guests', [GuestController::class, 'index'])->name('events.guests.index');
         Route::get('events/{event}/guests/import', [GuestImportController::class, 'index'])->name('events.guests.import.index');

@@ -123,4 +123,28 @@ class Event extends Model
     {
         return $this->hasMany(Guest::class);
     }
+
+    /**
+     * Daftar konfirmasi kehadiran (RSVP) acara ini.
+     */
+    public function rsvps(): HasMany
+    {
+        return $this->hasMany(Rsvp::class);
+    }
+
+    /**
+     * Daftar ucapan buku tamu acara ini.
+     */
+    public function wishes(): HasMany
+    {
+        return $this->hasMany(Wish::class);
+    }
+
+    /**
+     * Daftar rekening/QRIS amplop digital acara ini.
+     */
+    public function giftAccounts(): HasMany
+    {
+        return $this->hasMany(GiftAccount::class)->orderBy('sort');
+    }
 }
