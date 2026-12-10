@@ -33,6 +33,86 @@ class TemplateBuilderController extends Controller
     }
 
     /**
+     * Pratinjau template dengan data contoh pada lebar mobile (360px / 390px).
+     */
+    public function preview(Request $request, Template $template, TemplateTokenService $tokenService): View
+    {
+        Gate::authorize('builder', $template);
+
+        $version = $template->latestVersion()->first() ?? $template->currentVersion;
+        $width = in_array((int) $request->input('width', 390), [360, 390], true)
+            ? (int) $request->input('width', 390)
+            : 390;
+
+        $sampleData = [
+            'couple' => [
+                'names' => 'Rina & Budi',
+                'bride' => 'Rina Wijaya',
+                'groom' => 'Budi Santoso',
+                'photo' => '/images/sample-couple.webp',
+            ],
+            'event' => [
+                'title' => 'Walimatul Ursy',
+                'starts_at' => now()->addDays(30)->toIso8601String(),
+                'location' => 'Gedung Nusantara Jakarta',
+                'map_url' => 'https://maps.google.com/?q=-6.175392,106.827153',
+            ],
+            'guest' => [
+                'name' => 'Bapak Andi & Keluarga',
+            ],
+            'invitation' => [
+                'greeting' => 'Dengan memohon rahmat dan ridho Allah SWT, kami bermaksud menyelenggarakan acara pernikahan kami.',
+                'story' => 'Berawal dari pertemuan sederhana hingga menuju ikatan suci.',
+            ],
+        ];
+
+        $renderedHtml = $version
+            ? $tokenService->replaceTokens($version->sanitizedHtml(), $sampleData)
+            : '';
+        $renderedCss = $version ? $version->sanitizedCss() : '';
+
+        $sampleSessions = [
+            [
+                'id' => 1,
+                'title' => 'Akad Nikah',
+                'starts_at' => now()->addDays(30)->setTime(8, 0),
+                'venue_name' => 'Masjid Agung Jakarta',
+                'address' => 'Jl. Merdeka Barat No. 1',
+                'lat' => -6.175392,
+                'lng' => 106.827153,
+                'livestream_url' => 'https://youtube.com',
+            ],
+            [
+                'id' => 2,
+                'title' => 'Resepsi',
+                'starts_at' => now()->addDays(30)->setTime(11, 0),
+                'venue_name' => 'Gedung Nusantara',
+                'address' => 'Jl. Merdeka Barat No. 2',
+                'lat' => -6.175392,
+                'lng' => 106.827153,
+                'livestream_url' => null,
+            ],
+        ];
+
+        $sampleGallery = [
+            ['url' => '/images/sample-1.webp', 'caption' => 'Momen 1'],
+            ['url' => '/images/sample-2.webp', 'caption' => 'Momen 2'],
+            ['url' => '/images/sample-3.webp', 'caption' => 'Momen 3'],
+        ];
+
+        return view('admin.templates.preview', [
+            'template' => $template,
+            'version' => $version,
+            'width' => $width,
+            'renderedHtml' => $renderedHtml,
+            'renderedCss' => $renderedCss,
+            'sampleData' => $sampleData,
+            'sampleSessions' => $sampleSessions,
+            'sampleGallery' => $sampleGallery,
+        ]);
+    }
+
+    /**
      * Muat project_data GrapesJS (Storage Manager remote load).
      */
     public function load(Template $template): JsonResponse

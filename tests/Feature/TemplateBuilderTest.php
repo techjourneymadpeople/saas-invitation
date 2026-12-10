@@ -35,7 +35,8 @@ class TemplateBuilderTest extends TestCase
         $builderResponse = $this->actingAs($editor)->get(route('admin.templates.builder', $template));
         $builderResponse->assertStatus(200);
         $builderResponse->assertSee('Template Emas Klasik');
-        $builderResponse->assertSee('Mobile (390px)');
+        $builderResponse->assertSee('360px');
+        $builderResponse->assertSee('390px');
         $builderResponse->assertSee(route('admin.templates.builder.load', $template), false);
         $builderResponse->assertSee(route('admin.templates.builder.save', $template), false);
         $builderResponse->assertSee('data-csrf-token=', false);

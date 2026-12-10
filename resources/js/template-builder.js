@@ -39,8 +39,14 @@ document.addEventListener('DOMContentLoaded', () => {
         deviceManager: {
             devices: [
                 {
+                    id: 'MobileS',
+                    name: 'Mobile 360px',
+                    width: '360px',
+                    widthMedia: '480px',
+                },
+                {
                     id: 'Mobile',
-                    name: 'Mobile',
+                    name: 'Mobile 390px',
                     width: '390px',
                     widthMedia: '480px',
                 },

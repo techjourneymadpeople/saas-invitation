@@ -38,20 +38,31 @@
 
             <!-- Device Switcher (Mobile default) -->
             <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
-                <button type="button" data-device-btn="Mobile" class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors">
-                    Mobile (390px)
+                <button type="button" data-device-btn="MobileS" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors">
+                    360px
                 </button>
-                <button type="button" data-device-btn="Tablet" class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors">
+                <button type="button" data-device-btn="Mobile" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors">
+                    390px
+                </button>
+                <button type="button" data-device-btn="Tablet" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors">
                     Tablet
                 </button>
-                <button type="button" data-device-btn="Desktop" class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors">
+                <button type="button" data-device-btn="Desktop" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors">
                     Desktop
                 </button>
             </div>
 
-            <!-- Save Action -->
-            <div class="flex items-center gap-3 shrink-0">
+            <!-- Save & Preview Action -->
+            <div class="flex items-center gap-2.5 shrink-0">
                 <span id="builder-save-status" class="text-xs font-medium text-slate-500">Siap</span>
+                <a
+                    href="{{ route('admin.templates.preview', $template) }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                >
+                    Pratinjau
+                </a>
                 <button
                     id="builder-save-btn"
                     type="button"

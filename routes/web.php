@@ -203,6 +203,9 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::get('templates/{template}/builder', [TemplateBuilderController::class, 'show'])
         ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
         ->name('admin.templates.builder');
+    Route::get('templates/{template}/preview', [TemplateBuilderController::class, 'preview'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.preview');
     Route::get('templates/{template}/builder/project', [TemplateBuilderController::class, 'load'])
         ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
         ->name('admin.templates.builder.load');
