@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\EventStatus;
+use App\Enums\InviteStatus;
+use App\Models\Guest;
+use App\Models\Invitation;
+use App\Services\InvitationRenderer;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+class PublicInvitationController extends Controller
+{
+    public function show(Request $request, string $slug, InvitationRenderer $renderer): Response
+    {
+        // Rute publik mencari undangan terbit berdasarkan slug unik global lintas tenant
+        $invitation = Invitation::withoutGlobalScopes()
+            ->with(['event.sessions', 'templateVersion.template'])
+            ->where('slug', $slug)
+            ->where('is_published', true)
+            ->first();
+
+        if (! $invitation || ! $invitation->event) {
+            abort(404);
+        }
+
+        $event = $invitation->event;
+        if (
+            in_array($event->status, [EventStatus::Archived, EventStatus::Expired], true)
+            || ($event->expires_at !== null && $event->expires_at->isPast())
+        ) {
+            abort(404);
+        }
+
+        $guest = null;
+        $guestCode = trim((string) $request->query('to', ''));
+
+        if ($guestCode !== '') {
+            // Pencarian tamu dikunci ke tenant_id dan event_id undangan ini agar data tamu acara lain tidak bocor
+            $guest = Guest::withoutGlobalScopes()
+                ->where('tenant_id', $invitation->tenant_id)
+                ->where('event_id', $invitation->event_id)
+                ->where('code', $guestCode)
+                ->first();
+
+            if ($guest && $guest->invite_status !== InviteStatus::Opened) {
+                $guest->forceFill(['invite_status' => InviteStatus::Opened])->save();
+            }
+        }
+
+        $rendered = $renderer->render($invitation, $guest);
+        $tokenData = $rendered['token_data'];
+
+        $ogTitle = $invitation->title ?: $event->name;
+        $ogDescription = data_get($tokenData, 'invitation.greeting')
+            ?: "Undangan {$event->type->label()} — {$event->name}";
+        $rawImage = data_get($tokenData, 'couple.photo')
+            ?: $invitation->templateVersion?->template?->thumbnail_url
+            ?: web_setting('meta_og_image', '/og-image.jpg');
+        $ogImage = str_starts_with((string) $rawImage, 'http')
+            ? (string) $rawImage
+            : url('/'.ltrim((string) $rawImage, '/'));
+
+        $response = response()->view('public.invitation', [
+            'invitation' => $invitation,
+            'event' => $event,
+            'guest' => $guest,
+            'renderedHtml' => $rendered['html'],
+            'renderedCss' => $rendered['css'],
+            'tokenData' => $tokenData,
+            'music' => $rendered['music'],
+            'ogTitle' => $ogTitle,
+            'ogDescription' => $ogDescription,
+            'ogImage' => $ogImage,
+        ]);
+
+        return $this->applySecurityHeaders($response);
+    }
+
+    protected function applySecurityHeaders(Response $response): Response
+    {
+        $csp = implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com data:",
+            "img-src 'self' https: data: blob:",
+            "media-src 'self' https: blob:",
+            'frame-src https://maps.google.com https://www.google.com',
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "frame-ancestors 'self'",
+        ]);
+
+        $response->headers->set('Content-Security-Policy', $csp);
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        return $response;
+    }
+}

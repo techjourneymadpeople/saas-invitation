@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\InvitationRenderer;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -61,6 +62,17 @@ class Invitation extends Model
                     default => "Undangan '{$this->title}' di-{$eventName}",
                 };
             });
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (Invitation $invitation): void {
+            InvitationRenderer::invalidateCache($invitation);
+        });
+
+        static::deleted(function (Invitation $invitation): void {
+            InvitationRenderer::invalidateCache($invitation);
+        });
     }
 
     /**
