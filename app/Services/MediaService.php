@@ -261,7 +261,7 @@ class MediaService
     /**
      * Sanitize SVG content to prevent Stored XSS and XML External Entity (XXE) injection.
      */
-    protected function sanitizeSvg(string $svg): string
+    public function sanitizeSvg(string $svg): string
     {
         // 1. Strip XML DOCTYPE and ENTITY declarations to mitigate XXE
         $svg = preg_replace('/<!DOCTYPE[^>]*>/i', '', $svg);

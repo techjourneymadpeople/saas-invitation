@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\TemplateSanitizer;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -48,5 +49,21 @@ class TemplateVersion extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(Invitation::class, 'template_version_id');
+    }
+
+    /**
+     * Ambil HTML yang disanitasi ulang saat render.
+     */
+    public function sanitizedHtml(): string
+    {
+        return app(TemplateSanitizer::class)->sanitizeHtml($this->html);
+    }
+
+    /**
+     * Ambil CSS yang disanitasi ulang saat render.
+     */
+    public function sanitizedCss(): string
+    {
+        return app(TemplateSanitizer::class)->sanitizeCss($this->css);
     }
 }

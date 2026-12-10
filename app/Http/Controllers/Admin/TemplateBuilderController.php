@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveTemplateProjectRequest;
 use App\Models\Template;
+use App\Services\TemplateSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -45,14 +46,23 @@ class TemplateBuilderController extends Controller
     /**
      * Simpan project_data GrapesJS (Storage Manager remote store).
      */
-    public function save(SaveTemplateProjectRequest $request, Template $template): JsonResponse
-    {
+    public function save(
+        SaveTemplateProjectRequest $request,
+        Template $template,
+        TemplateSanitizer $sanitizer,
+    ): JsonResponse {
         Gate::authorize('builder', $template);
 
         $validated = $request->validated();
         $projectData = $validated['data'];
+        $sanitizedHtml = array_key_exists('html', $validated)
+            ? $sanitizer->sanitizeHtml($validated['html'])
+            : null;
+        $sanitizedCss = array_key_exists('css', $validated)
+            ? $sanitizer->sanitizeCss($validated['css'])
+            : null;
 
-        $version = DB::transaction(function () use ($template, $projectData, $validated) {
+        $version = DB::transaction(function () use ($template, $projectData, $validated, $sanitizedHtml, $sanitizedCss) {
             $latest = $template->latestVersion()->first();
 
             // Template yang sudah terbit tidak diubah di tempat: buat versi draf baru
@@ -61,15 +71,15 @@ class TemplateBuilderController extends Controller
                 $version = $template->versions()->create([
                     'version' => $nextVersionNumber,
                     'project_data' => $projectData,
-                    'html' => $validated['html'] ?? null,
-                    'css' => $validated['css'] ?? null,
+                    'html' => $sanitizedHtml,
+                    'css' => $sanitizedCss,
                     'fields' => $validated['fields'] ?? null,
                 ]);
             } else {
                 $latest->update([
                     'project_data' => $projectData,
-                    'html' => $validated['html'] ?? $latest->html,
-                    'css' => $validated['css'] ?? $latest->css,
+                    'html' => $sanitizedHtml ?? $latest->html,
+                    'css' => $sanitizedCss ?? $latest->css,
                     'fields' => $validated['fields'] ?? $latest->fields,
                 ]);
                 $version = $latest;
