@@ -97,6 +97,13 @@ class RolePermissionSeeder extends Seeder
             'setting-update',
             'setting-cache-clear',
 
+            // 13. Template & Builder (Platform)
+            'template-access',
+            'template-create',
+            'template-update',
+            'template-delete',
+            'template-builder',
+
             // 13. Permission Dasar Tenant (SaaS Undangan)
             'tenant-manage',
             'event-access',
@@ -154,6 +161,10 @@ class RolePermissionSeeder extends Seeder
             'media-create',
             'media-delete',
             'menu-access',
+            'template-access',
+            'template-create',
+            'template-update',
+            'template-builder',
         ]);
 
         // Role Platform: User standar

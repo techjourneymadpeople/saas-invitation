@@ -1,0 +1,91 @@
+<x-layouts.admin title="Daftar Template Undangan">
+    <x-page-header
+        title="Template Undangan"
+        subtitle="Buat, kelola, terbitkan, dan arsipkan template undangan digital."
+    />
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-6">
+            <x-card title="Cari &amp; Filter Template">
+                <form method="GET" action="{{ route('admin.templates.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <x-input label="Pencarian" name="search" :value="request('search')" placeholder="Nama atau slug..." />
+                    <x-select label="Status" name="status" :options="$statusOptions" :selected="request('status')" placeholder="Semua Status" />
+                    <div class="flex gap-2">
+                        <x-button type="submit" variant="primary" size="sm">Filter</x-button>
+                        @if (request()->hasAny(['search', 'status', 'category']))
+                            <x-button href="{{ route('admin.templates.index') }}" variant="ghost" size="sm">Reset</x-button>
+                        @endif
+                    </div>
+                </form>
+            </x-card>
+
+            <x-card title="Daftar Template ({{ $templates->total() }})">
+                @if ($templates->isEmpty())
+                    <x-empty-state
+                        title="Belum ada template"
+                        description="Buat template baru melalui formulir di samping untuk mulai mendesain di GrapesJS."
+                    />
+                @else
+                    <div class="space-y-3">
+                        @foreach ($templates as $template)
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border border-slate-200 bg-white">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    @if ($template->thumbnail_url)
+                                        <img src="{{ $template->thumbnail_url }}" alt="{{ $template->name }}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" loading="lazy">
+                                    @endif
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <p class="font-bold text-slate-900 truncate">{{ $template->name }}</p>
+                                            <x-badge variant="{{ $template->status->value === 'published' ? 'success' : ($template->status->value === 'archived' ? 'danger' : 'secondary') }}">
+                                                {{ $template->status->label() }}
+                                            </x-badge>
+                                            @if ($template->is_premium)
+                                                <x-badge variant="warning">Premium</x-badge>
+                                            @endif
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-0.5">
+                                            Slug: <code>{{ $template->slug }}</code>
+                                            &bull; Kategori: {{ $template->category ?: '-' }}
+                                            &bull; Versi: v{{ $template->latestVersion?->version ?? 1 }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                    <x-button href="{{ route('admin.templates.builder', $template) }}" variant="primary" size="sm">
+                                        Builder
+                                    </x-button>
+                                    <x-button href="{{ route('admin.templates.edit', $template) }}" variant="secondary" size="sm">
+                                        Kelola
+                                    </x-button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <div class="mt-4">
+                        {{ $templates->links() }}
+                    </div>
+                @endif
+            </x-card>
+        </div>
+
+        <div>
+            <x-card title="Buat Template Baru">
+                <form method="POST" action="{{ route('admin.templates.store') }}" class="space-y-4">
+                    @csrf
+
+                    <x-input label="Nama Template" name="name" placeholder="Klasik Emas Nusantara" :required="true" />
+                    <x-input label="Slug (Opsional)" name="slug" placeholder="klasik-emas-nusantara" />
+                    <x-input label="Kategori" name="category" value="wedding" placeholder="wedding / khitan / corporate" />
+                    <x-media-picker name="thumbnail_url" label="Thumbnail Template" />
+                    <x-form.toggle label="Template Premium" name="is_premium" />
+
+                    <x-button type="submit" variant="gradient" class="w-full justify-center">
+                        Buat &amp; Buka Builder
+                    </x-button>
+                </form>
+            </x-card>
+        </div>
+    </div>
+</x-layouts.admin>

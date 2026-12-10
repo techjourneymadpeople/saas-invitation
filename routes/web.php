@@ -12,6 +12,8 @@ use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\TemplateBuilderController;
+use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VisitorReportController;
 use App\Models\Article;
@@ -169,4 +171,45 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::delete('backups/{fileName}', [BackupController::class, 'destroy'])
         ->middleware(['role_or_permission:super-admin|backup-delete|backup-access'])
         ->name('admin.backups.destroy');
+
+    // Manajemen Template & Builder GrapesJS
+    Route::get('templates', [TemplateController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|template-access|template-builder'])
+        ->name('admin.templates.index');
+    Route::post('templates', [TemplateController::class, 'store'])
+        ->middleware(['role_or_permission:super-admin|template-create'])
+        ->name('admin.templates.store');
+    Route::get('templates/{template}/edit', [TemplateController::class, 'edit'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.edit');
+    Route::put('templates/{template}', [TemplateController::class, 'update'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.update');
+    Route::post('templates/{template}/publish', [TemplateController::class, 'publish'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.publish');
+    Route::post('templates/{template}/archive', [TemplateController::class, 'archive'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.archive');
+    Route::delete('templates/{template}', [TemplateController::class, 'destroy'])
+        ->middleware(['role_or_permission:super-admin|template-delete'])
+        ->name('admin.templates.destroy');
+    Route::get('templates/assets', [TemplateBuilderController::class, 'assets'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.assets.index');
+    Route::post('templates/assets', [TemplateBuilderController::class, 'uploadAsset'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.assets.upload');
+    Route::get('templates/{template}/builder', [TemplateBuilderController::class, 'show'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.builder');
+    Route::get('templates/{template}/preview', [TemplateBuilderController::class, 'preview'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.preview');
+    Route::get('templates/{template}/builder/project', [TemplateBuilderController::class, 'load'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.builder.load');
+    Route::post('templates/{template}/builder/project', [TemplateBuilderController::class, 'save'])
+        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
+        ->name('admin.templates.builder.save');
 });
