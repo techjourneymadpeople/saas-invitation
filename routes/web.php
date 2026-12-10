@@ -179,6 +179,21 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::post('templates', [TemplateController::class, 'store'])
         ->middleware(['role_or_permission:super-admin|template-create'])
         ->name('admin.templates.store');
+    Route::get('templates/{template}/edit', [TemplateController::class, 'edit'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.edit');
+    Route::put('templates/{template}', [TemplateController::class, 'update'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.update');
+    Route::post('templates/{template}/publish', [TemplateController::class, 'publish'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.publish');
+    Route::post('templates/{template}/archive', [TemplateController::class, 'archive'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.archive');
+    Route::delete('templates/{template}', [TemplateController::class, 'destroy'])
+        ->middleware(['role_or_permission:super-admin|template-delete'])
+        ->name('admin.templates.destroy');
     Route::get('templates/{template}/builder', [TemplateBuilderController::class, 'show'])
         ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
         ->name('admin.templates.builder');

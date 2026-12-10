@@ -23,6 +23,9 @@ class SaveTemplateProjectRequest extends FormRequest
     {
         return [
             'data' => ['required', 'array'],
+            'html' => ['nullable', 'string'],
+            'css' => ['nullable', 'string'],
+            'fields' => ['nullable', 'array'],
         ];
     }
 }

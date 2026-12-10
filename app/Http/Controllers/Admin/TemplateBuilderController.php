@@ -49,9 +49,10 @@ class TemplateBuilderController extends Controller
     {
         Gate::authorize('builder', $template);
 
-        $projectData = $request->validated('data');
+        $validated = $request->validated();
+        $projectData = $validated['data'];
 
-        $version = DB::transaction(function () use ($template, $projectData) {
+        $version = DB::transaction(function () use ($template, $projectData, $validated) {
             $latest = $template->latestVersion()->first();
 
             // Template yang sudah terbit tidak diubah di tempat: buat versi draf baru
@@ -60,10 +61,16 @@ class TemplateBuilderController extends Controller
                 $version = $template->versions()->create([
                     'version' => $nextVersionNumber,
                     'project_data' => $projectData,
+                    'html' => $validated['html'] ?? null,
+                    'css' => $validated['css'] ?? null,
+                    'fields' => $validated['fields'] ?? null,
                 ]);
             } else {
                 $latest->update([
                     'project_data' => $projectData,
+                    'html' => $validated['html'] ?? $latest->html,
+                    'css' => $validated['css'] ?? $latest->css,
+                    'fields' => $validated['fields'] ?? $latest->fields,
                 ]);
                 $version = $latest;
             }

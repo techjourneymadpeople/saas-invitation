@@ -22,6 +22,7 @@ class StoreTemplateRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'alpha_dash', 'max:255', Rule::unique('templates', 'slug')],
             'category' => ['nullable', 'string', 'max:50'],
+            'thumbnail_url' => ['nullable', 'string', 'max:500'],
             'is_premium' => ['sometimes', 'boolean'],
         ];
     }

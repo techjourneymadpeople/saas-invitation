@@ -12,9 +12,24 @@ class TemplatePolicy
         return $user->can('template-access') || $user->can('template-builder');
     }
 
+    public function view(User $user, Template $template): bool
+    {
+        return $user->can('template-access') || $user->can('template-builder');
+    }
+
     public function create(User $user): bool
     {
         return $user->can('template-create');
+    }
+
+    public function update(User $user, Template $template): bool
+    {
+        return $user->can('template-update');
+    }
+
+    public function delete(User $user, Template $template): bool
+    {
+        return $user->can('template-delete');
     }
 
     public function builder(User $user, Template $template): bool
