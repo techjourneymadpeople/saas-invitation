@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Http\Controllers\App;
+
+use App\Enums\TemplateStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\App\SelectInvitationTemplateRequest;
+use App\Http\Requests\App\UpdateInvitationContentRequest;
+use App\Http\Requests\App\UploadInvitationMusicRequest;
+use App\Models\Event;
+use App\Models\MusicTrack;
+use App\Models\Template;
+use App\Services\MediaService;
+use App\Services\TemplateTokenService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+
+class InvitationCustomizationController extends Controller
+{
+    public function edit(Event $event): View
+    {
+        Gate::authorize('update', $event);
+
+        $event->load(['primaryInvitation.templateVersion.template', 'sessions']);
+        $invitation = $event->primaryInvitation;
+
+        $templates = Template::where('status', TemplateStatus::Published)
+            ->whereNotNull('current_version_id')
+            ->with('currentVersion')
+            ->orderBy('name')
+            ->get();
+
+        $musicTracks = MusicTrack::availableForTenant((int) $event->tenant_id)
+            ->orderByRaw('tenant_id IS NULL DESC')
+            ->orderBy('title')
+            ->get();
+
+        $fields = $invitation?->templateVersion?->fields ?? [];
+
+        return view('app.invitations.edit', [
+            'event' => $event,
+            'invitation' => $invitation,
+            'templates' => $templates,
+            'fields' => $fields,
+            'musicTracks' => $musicTracks,
+        ]);
+    }
+
+    public function selectTemplate(SelectInvitationTemplateRequest $request, Event $event): RedirectResponse
+    {
+        Gate::authorize('update', $event);
+
+        $template = Template::where('status', TemplateStatus::Published)
+            ->with('currentVersion')
+            ->findOrFail($request->integer('template_id'));
+
+        if (! $template->currentVersion) {
+            return back()->with('error', 'Template belum memiliki versi yang diterbitkan.');
+        }
+
+        $invitation = $event->primaryInvitation;
+        if (! $invitation) {
+            $invitation = $event->invitations()->create([
+                'title' => $event->name,
+                'slug' => $event->slug,
+                'template_version_id' => $template->currentVersion->id,
+                'content' => [],
+                'is_published' => false,
+            ]);
+        } else {
+            $invitation->update([
+                'template_version_id' => $template->currentVersion->id,
+            ]);
+        }
+
+        return redirect()
+            ->route('app.events.invitation.customize', $event)
+            ->with('success', "Template '{$template->name}' berhasil dipilih.");
+    }
+
+    public function updateContent(UpdateInvitationContentRequest $request, Event $event): RedirectResponse
+    {
+        Gate::authorize('update', $event);
+
+        $invitation = $event->primaryInvitation;
+        if (! $invitation) {
+            abort(404);
+        }
+
+        $validated = $request->validated();
+        $content = $invitation->content ?? [];
+
+        if (isset($validated['fields']) && is_array($validated['fields'])) {
+            $content = array_replace_recursive($content, $validated['fields']);
+        }
+
+        if (! empty($validated['music_track_id'])) {
+            $track = MusicTrack::availableForTenant((int) $event->tenant_id)
+                ->findOrFail((int) $validated['music_track_id']);
+
+            $content['music'] = [
+                'track_id' => $track->id,
+                'title' => $track->title,
+                'url' => $track->url,
+                'autoplay' => (bool) ($validated['music_autoplay'] ?? true),
+                'loop' => (bool) ($validated['music_loop'] ?? true),
+            ];
+        } else {
+            unset($content['music']);
+        }
+
+        $invitation->update([
+            'content' => $content,
+        ]);
+
+        return redirect()
+            ->route('app.events.invitation.customize', $event)
+            ->with('success', 'Data undangan berhasil disimpan.');
+    }
+
+    public function uploadMusic(
+        UploadInvitationMusicRequest $request,
+        Event $event,
+        MediaService $mediaService,
+    ): RedirectResponse {
+        Gate::authorize('update', $event);
+
+        $invitation = $event->primaryInvitation;
+        if (! $invitation) {
+            abort(404);
+        }
+
+        $validated = $request->validated();
+
+        $track = DB::transaction(function () use ($request, $event, $mediaService, $validated): MusicTrack {
+            $media = $mediaService->processAndStore(
+                $request->file('audio_file'),
+                $request->user()?->id,
+                $validated['title'],
+                'music'
+            );
+
+            return MusicTrack::create([
+                'tenant_id' => $event->tenant_id,
+                'title' => $validated['title'],
+                'artist' => $validated['artist'] ?? null,
+                'media_file_id' => $media->id,
+                'url' => $media->url,
+                'is_active' => true,
+            ]);
+        });
+
+        $content = $invitation->content ?? [];
+        $content['music'] = [
+            'track_id' => $track->id,
+            'title' => $track->title,
+            'url' => $track->url,
+            'autoplay' => true,
+            'loop' => true,
+        ];
+        $invitation->update(['content' => $content]);
+
+        return redirect()
+            ->route('app.events.invitation.customize', $event)
+            ->with('success', "Musik '{$track->title}' berhasil diunggah dan dipilih.");
+    }
+
+    public function preview(Request $request, Event $event, TemplateTokenService $tokenService): View
+    {
+        Gate::authorize('view', $event);
+
+        $event->load(['primaryInvitation.templateVersion', 'sessions']);
+        $invitation = $event->primaryInvitation;
+        $version = $invitation?->templateVersion;
+
+        $width = in_array((int) $request->input('width', 390), [360, 390], true)
+            ? (int) $request->input('width', 390)
+            : 390;
+
+        $content = $invitation?->content ?? [];
+        $tokenData = array_replace_recursive($content, [
+            'event' => array_merge($content['event'] ?? [], [
+                'title' => $content['event']['title'] ?? $event->name,
+                'starts_at' => $content['event']['starts_at'] ?? ($event->starts_at?->toIso8601String() ?? ''),
+            ]),
+            'guest' => [
+                'name' => 'Tamu Undangan',
+            ],
+        ]);
+
+        $renderedHtml = $version
+            ? $tokenService->replaceTokens($version->sanitizedHtml(), $tokenData)
+            : '';
+        $renderedCss = $version ? $version->sanitizedCss() : '';
+
+        return view('app.invitations.preview', [
+            'event' => $event,
+            'invitation' => $invitation,
+            'version' => $version,
+            'width' => $width,
+            'renderedHtml' => $renderedHtml,
+            'renderedCss' => $renderedCss,
+            'tokenData' => $tokenData,
+            'music' => $content['music'] ?? null,
+        ]);
+    }
+}

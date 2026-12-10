@@ -5,6 +5,12 @@
     >
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
+                <x-button href="{{ route('app.events.invitation.customize', $event) }}" variant="gradient" size="sm">
+                    Desain &amp; Isi Undangan
+                </x-button>
+                <x-button href="{{ route('app.events.invitation.preview', $event) }}" variant="secondary" size="sm" target="_blank">
+                    Pratinjau
+                </x-button>
                 <x-button href="{{ route('app.events.guests.index', $event) }}" variant="primary" size="sm">
                     Kelola Tamu
                 </x-button>

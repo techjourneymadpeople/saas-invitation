@@ -16,9 +16,13 @@ class MediaService
 
     public const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 
+    public const MAX_AUDIO_BYTES = 15 * 1024 * 1024; // 15 MB
+
     public const ALLOWED_IMAGE_EXTENSIONS = ['jpeg', 'jpg', 'png', 'gif', 'webp', 'svg', 'avif'];
 
     public const ALLOWED_VIDEO_EXTENSIONS = ['mp4', 'webm', 'mov', 'avi', 'mkv', 'ogg'];
+
+    public const ALLOWED_AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'aac', 'ogg'];
 
     public const ALLOWED_DOCUMENT_EXTENSIONS = [
         'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar', '7z',
@@ -43,6 +47,10 @@ class MediaService
             return 'image';
         }
 
+        if (in_array($ext, self::ALLOWED_AUDIO_EXTENSIONS, true) || str_starts_with($mime, 'audio/')) {
+            return 'audio';
+        }
+
         if (in_array($ext, self::ALLOWED_VIDEO_EXTENSIONS, true) || str_starts_with($mime, 'video/')) {
             return 'video';
         }
@@ -61,6 +69,7 @@ class MediaService
     {
         return match ($category) {
             'video' => self::MAX_VIDEO_BYTES,
+            'audio' => self::MAX_AUDIO_BYTES,
             'document' => self::MAX_DOCUMENT_BYTES,
             default => self::MAX_IMAGE_BYTES,
         };
@@ -173,6 +182,10 @@ class MediaService
         } elseif ($category === 'video') {
             $fileName = "{$cleanSlug}-{$randomSuffix}.".($originalExt ?: 'mp4');
             $mimeType = $file->getMimeType() ?: 'video/mp4';
+            $fileData = file_get_contents($file->getRealPath());
+        } elseif ($category === 'audio') {
+            $fileName = "{$cleanSlug}-{$randomSuffix}.".($originalExt ?: 'mp3');
+            $mimeType = $file->getMimeType() ?: 'audio/mpeg';
             $fileData = file_get_contents($file->getRealPath());
         } else {
             // Document
