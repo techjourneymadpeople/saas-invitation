@@ -24,6 +24,9 @@ class DatabaseSeeder extends Seeder
         // 2. Seed Dynamic Menus
         $this->call(MenuSeeder::class);
 
+        // 2b. Seed Sample Plans
+        $this->call(PlanSeeder::class);
+
         // 3. Create Super Admin User
         $admin = User::firstOrCreate(
             ['email' => 'admin@example.com'],

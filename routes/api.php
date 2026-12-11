@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PublicInvitationInteractionController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,4 +16,7 @@ Route::prefix('public')->group(function () {
     Route::post('invitations/{slug}/wishes', [PublicInvitationInteractionController::class, 'storeWish'])
         ->middleware('throttle:public-wishes')
         ->name('api.public.invitations.wishes.store');
+
+    Route::post('webhooks/midtrans', MidtransWebhookController::class)
+        ->name('api.public.webhooks.midtrans');
 });

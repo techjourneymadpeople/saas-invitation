@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\App;
 
 use App\Enums\TemplateStatus;
+use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\SelectInvitationTemplateRequest;
 use App\Http\Requests\App\UpdateInvitationContentRequest;
@@ -12,6 +13,7 @@ use App\Models\MusicTrack;
 use App\Models\Template;
 use App\Services\InvitationPublishService;
 use App\Services\MediaService;
+use App\Services\QuotaService;
 use App\Services\TemplateTokenService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,13 +53,24 @@ class InvitationCustomizationController extends Controller
         ]);
     }
 
-    public function selectTemplate(SelectInvitationTemplateRequest $request, Event $event): RedirectResponse
-    {
+    public function selectTemplate(
+        SelectInvitationTemplateRequest $request,
+        Event $event,
+        QuotaService $quotaService,
+    ): RedirectResponse {
         Gate::authorize('update', $event);
 
         $template = Template::where('status', TemplateStatus::Published)
             ->with('currentVersion')
             ->findOrFail($request->integer('template_id'));
+
+        try {
+            $quotaService->ensureCanUseTemplate($template, (int) $event->tenant_id);
+        } catch (QuotaExceededException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->withErrors(['template_id' => $e->getMessage(), 'quota' => $e->getMessage()]);
+        }
 
         if (! $template->currentVersion) {
             return back()->with('error', 'Template belum memiliki versi yang diterbitkan.');
@@ -127,8 +140,17 @@ class InvitationCustomizationController extends Controller
         UploadInvitationMusicRequest $request,
         Event $event,
         MediaService $mediaService,
+        QuotaService $quotaService,
     ): RedirectResponse {
         Gate::authorize('update', $event);
+
+        try {
+            $quotaService->ensureCanUploadMedia((int) $request->file('audio_file')->getSize(), (int) $event->tenant_id);
+        } catch (QuotaExceededException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->withErrors(['audio_file' => $e->getMessage(), 'quota' => $e->getMessage()]);
+        }
 
         $invitation = $event->primaryInvitation;
         if (! $invitation) {

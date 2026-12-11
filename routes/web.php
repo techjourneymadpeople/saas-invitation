@@ -8,7 +8,9 @@ use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PermissionController;
+use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
@@ -213,6 +215,36 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::post('templates/{template}/builder/project', [TemplateBuilderController::class, 'save'])
         ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
         ->name('admin.templates.builder.save');
+
+    Route::post('orders/{order}/refund', [OrderController::class, 'refund'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.orders.refund');
+
+    Route::get('plans', [PlanController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.plans.index');
+    Route::post('plans', [PlanController::class, 'store'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.plans.store');
+    Route::get('plans/{plan}/edit', [PlanController::class, 'edit'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.plans.edit');
+    Route::put('plans/{plan}', [PlanController::class, 'update'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.plans.update');
+    Route::delete('plans/{plan}', [PlanController::class, 'destroy'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.plans.destroy');
+
+    Route::get('orders', [OrderController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.orders.index');
+    Route::get('orders/{order}', [OrderController::class, 'show'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.orders.show');
+    Route::post('orders/{order}/activate', [OrderController::class, 'activate'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.orders.activate');
 });
 
 // Halaman Undangan Publik (harus berada di paling bawah agar tidak menimpa rute sistem/admin/app)
