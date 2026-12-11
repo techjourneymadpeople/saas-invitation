@@ -12,30 +12,32 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TemplateBuilderController;
 use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VisitorReportController;
+use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PublicInvitationController;
-use App\Models\Article;
-use App\Models\Lead;
-use App\Models\MediaFile;
-use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
-// Halaman Awal / Landing Page
-Route::get('/', function () {
-    $stats = [
-        'articles_count' => Article::where('status', 'published')->count(),
-        'media_count' => MediaFile::count(),
-        'users_count' => User::count(),
-        'leads_count' => Lead::count(),
-    ];
-
-    return view('welcome', compact('stats'));
-})->name('home');
+// Halaman Marketing Publik (tanpa tenant & tanpa BelongsToTenant)
+Route::get('/', [MarketingController::class, 'home'])->name('home');
+Route::get('/fitur', [MarketingController::class, 'features'])->name('marketing.features');
+Route::get('/harga', [MarketingController::class, 'pricing'])->name('marketing.pricing');
+Route::get('/template', [MarketingController::class, 'templates'])->name('marketing.templates');
+Route::get('/template/{slug}/demo', [MarketingController::class, 'demoTemplate'])->name('marketing.templates.demo');
+Route::post('/template/{slug}/pakai', [MarketingController::class, 'useTemplate'])->name('marketing.templates.use');
+Route::get('/blog', [MarketingController::class, 'blog'])->name('marketing.blog');
+Route::get('/blog/{slug}', [MarketingController::class, 'blogShow'])->name('marketing.blog.show');
+Route::get('/kontak', [MarketingController::class, 'contact'])->name('marketing.contact');
+Route::post('/kontak', [MarketingController::class, 'submitContact'])
+    ->middleware('throttle:public-contact')
+    ->name('marketing.contact.store');
+Route::get('/sitemap.xml', [MarketingController::class, 'sitemap'])->name('marketing.sitemap');
+Route::get('/robots.txt', [MarketingController::class, 'robots'])->name('marketing.robots');
 
 // Admin Panel Routes (Protected by Auth)
 Route::prefix('admin')->middleware(['auth'])->group(function () {
@@ -245,6 +247,25 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::post('orders/{order}/activate', [OrderController::class, 'activate'])
         ->middleware(['role_or_permission:super-admin|admin'])
         ->name('admin.orders.activate');
+
+    Route::get('promos', [PromoCodeController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.promos.index');
+    Route::post('promos', [PromoCodeController::class, 'store'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.promos.store');
+    Route::get('promos/export', [PromoCodeController::class, 'export'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.promos.export');
+    Route::get('promos/{promo}/edit', [PromoCodeController::class, 'edit'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.promos.edit');
+    Route::put('promos/{promo}', [PromoCodeController::class, 'update'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.promos.update');
+    Route::delete('promos/{promo}', [PromoCodeController::class, 'destroy'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.promos.destroy');
 });
 
 // Halaman Undangan Publik (harus berada di paling bawah agar tidak menimpa rute sistem/admin/app)

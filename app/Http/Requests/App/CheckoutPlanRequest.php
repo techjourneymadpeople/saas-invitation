@@ -23,6 +23,7 @@ class CheckoutPlanRequest extends FormRequest
                 'integer',
                 Rule::exists('plans', 'id')->where(fn ($q) => $q->where('is_active', true)->where('price', '>', 0)),
             ],
+            'promo_code' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

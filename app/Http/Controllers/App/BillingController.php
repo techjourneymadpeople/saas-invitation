@@ -49,9 +49,14 @@ class BillingController extends Controller
         $plan = Plan::active()->findOrFail($request->integer('plan_id'));
 
         try {
-            $order = $billingService->createOrderForPlan($tenant, $plan, $request->user());
+            $order = $billingService->createOrderForPlan(
+                $tenant,
+                $plan,
+                $request->user(),
+                $request->validated('promo_code'),
+            );
         } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', $e->getMessage())->withErrors(['promo_code' => $e->getMessage()]);
         }
 
         return redirect()

@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Fortify;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -24,7 +26,20 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $redirectResponse = new class implements LoginResponse, RegisterResponse
+        {
+            public function toResponse($request)
+            {
+                if ($request->session()->has('selected_template_id')) {
+                    return redirect()->route('app.events.create');
+                }
+
+                return redirect()->intended(config('fortify.home', '/app/dashboard'));
+            }
+        };
+
+        $this->app->instance(RegisterResponse::class, $redirectResponse);
+        $this->app->instance(LoginResponse::class, $redirectResponse);
     }
 
     /**

@@ -24,6 +24,7 @@ class Order extends Model
         'subscription_id',
         'order_number',
         'amount',
+        'discount',
         'status',
         'snap_token',
         'snap_redirect_url',
@@ -40,6 +41,7 @@ class Order extends Model
     {
         return [
             'amount' => 'integer',
+            'discount' => 'integer',
             'status' => OrderStatus::class,
             'paid_at' => 'datetime',
             'expires_at' => 'datetime',

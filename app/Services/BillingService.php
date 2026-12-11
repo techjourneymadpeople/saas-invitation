@@ -19,9 +19,10 @@ class BillingService
 {
     public function __construct(
         protected MidtransService $midtrans,
+        protected PromoService $promoService,
     ) {}
 
-    public function createOrderForPlan(Tenant $tenant, Plan $plan, ?User $user = null): Order
+    public function createOrderForPlan(Tenant $tenant, Plan $plan, ?User $user = null, ?string $promoCode = null): Order
     {
         if (! $plan->is_active) {
             throw new RuntimeException('Paket tidak aktif.');
@@ -31,29 +32,54 @@ class BillingService
             throw new RuntimeException('Paket gratis tidak memerlukan checkout pembayaran.');
         }
 
-        $order = DB::transaction(function () use ($tenant, $plan, $user): Order {
+        $order = DB::transaction(function () use ($tenant, $plan, $user, $promoCode): Order {
             $order = Order::create([
                 'tenant_id' => $tenant->id,
                 'plan_id' => $plan->id,
                 'user_id' => $user?->id,
                 'order_number' => 'ORD-'.now()->format('Ymd').'-'.Str::upper(Str::random(8)),
                 'amount' => $plan->price,
+                'discount' => 0,
                 'status' => OrderStatus::Pending,
                 'expires_at' => now()->addHours(24),
             ]);
 
+            $finalAmount = (int) $plan->price;
+            $discount = 0;
+
+            if ($promoCode !== null && trim($promoCode) !== '') {
+                $promoResult = $this->promoService->reserveForOrder($tenant, $plan, $promoCode, $order);
+                $finalAmount = $promoResult['final_amount'];
+                $discount = $promoResult['discount'];
+
+                $order->forceFill([
+                    'amount' => $finalAmount,
+                    'discount' => $discount,
+                ])->save();
+            }
+
             Payment::create([
                 'tenant_id' => $tenant->id,
                 'order_id' => $order->id,
-                'gateway' => 'midtrans',
+                'gateway' => $finalAmount === 0 ? 'promo' : 'midtrans',
                 'status' => PaymentStatus::Pending,
-                'amount' => $plan->price,
+                'amount' => $finalAmount,
             ]);
 
             return $order->load('plan');
         });
 
-        $snap = $this->midtrans->createSnapTransaction($order, $user);
+        if ($order->amount === 0) {
+            return $this->activateManual($order, 'Aktivasi otomatis promo diskon 100%');
+        }
+
+        try {
+            $snap = $this->midtrans->createSnapTransaction($order, $user);
+        } catch (\Throwable $e) {
+            $this->promoService->releaseForOrder($order);
+            $order->forceFill(['status' => OrderStatus::Failed])->save();
+            throw $e;
+        }
 
         $order->update([
             'snap_token' => $snap['token'],
@@ -155,6 +181,8 @@ class BillingService
                     'paid_at' => $payment->paid_at ?? now(),
                 ])->save();
 
+                $this->promoService->markUsedForOrder($order);
+
                 return $order;
             }
 
@@ -174,6 +202,10 @@ class BillingService
             $order->forceFill(['status' => $targetOrderStatus])->save();
             $payment->forceFill(['status' => $targetPaymentStatus])->save();
 
+            if (in_array($targetOrderStatus, [OrderStatus::Failed, OrderStatus::Expired, OrderStatus::Cancelled], true)) {
+                $this->promoService->releaseForOrder($order);
+            }
+
             return $order;
         });
     }
@@ -192,6 +224,8 @@ class BillingService
             }
 
             if ($locked->status === OrderStatus::Paid && $locked->subscription_id !== null) {
+                $this->promoService->markUsedForOrder($locked);
+
                 return $locked;
             }
 
@@ -247,6 +281,8 @@ class BillingService
                 ]);
             }
 
+            $this->promoService->markUsedForOrder($locked);
+
             return $locked;
         });
     }
@@ -260,6 +296,8 @@ class BillingService
                 ->firstOrFail();
 
             if ($locked->status === OrderStatus::Refunded) {
+                $this->promoService->markUsedForOrder($locked);
+
                 return $locked;
             }
 
@@ -282,6 +320,8 @@ class BillingService
             'refunded_at' => $order->refunded_at ?? now(),
             'refund_reason' => $reason ?? $order->refund_reason,
         ])->save();
+
+        $this->promoService->releaseForOrder($order);
 
         Payment::withoutGlobalScopes()
             ->where('tenant_id', $order->tenant_id)

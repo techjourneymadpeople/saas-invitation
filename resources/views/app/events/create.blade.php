@@ -11,6 +11,12 @@
     </x-page-header>
 
     <x-card>
+        @if (! empty($selectedTemplate))
+            <div class="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900">
+                Template terpilih dari galeri: <strong>{{ $selectedTemplate->name }}</strong>. Template akan otomatis dipasang pada undangan acara ini.
+            </div>
+        @endif
+
         <form method="POST" action="{{ route('app.events.store') }}" class="space-y-5">
             @csrf
 

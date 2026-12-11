@@ -27,6 +27,12 @@
                     <dt class="text-slate-500">Paket</dt>
                     <dd class="font-medium text-slate-900">{{ $order->plan?->name }}</dd>
                 </div>
+                @if (($order->discount ?? 0) > 0)
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-slate-500">Diskon Promo</dt>
+                        <dd class="font-semibold text-emerald-700">- Rp {{ number_format($order->discount, 0, ',', '.') }}</dd>
+                    </div>
+                @endif
                 <div class="flex justify-between gap-2">
                     <dt class="text-slate-500">Total Tagihan</dt>
                     <dd class="font-bold text-slate-900">Rp {{ number_format($order->amount, 0, ',', '.') }}</dd>

@@ -55,9 +55,16 @@
                         </ul>
 
                         @if ($plan->price > 0)
-                            <form method="POST" action="{{ route('app.billing.checkout') }}">
+                            <form method="POST" action="{{ route('app.billing.checkout') }}" class="space-y-2">
                                 @csrf
                                 <input type="hidden" name="plan_id" value="{{ $plan->id }}">
+                                <input
+                                    type="text"
+                                    name="promo_code"
+                                    value="{{ old('promo_code') }}"
+                                    placeholder="Kode promo (opsional)"
+                                    class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs uppercase"
+                                />
                                 <x-button type="submit" variant="gradient" class="w-full justify-center">
                                     Pilih &amp; Bayar
                                 </x-button>

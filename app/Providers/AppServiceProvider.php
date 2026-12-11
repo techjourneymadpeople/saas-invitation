@@ -3,6 +3,12 @@
 namespace App\Providers;
 
 use App\Listeners\LogAuthenticationActivity;
+use App\Models\Article;
+use App\Models\Category;
+use App\Models\Menu;
+use App\Models\Plan;
+use App\Models\Template;
+use App\Services\MarketingCacheService;
 use App\Settings\AdminBrandingSettings;
 use App\Settings\LocalizationSettings;
 use App\Settings\SystemSettings;
@@ -111,6 +117,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by(($request->user()?->id ?: $request->ip()).'|'.(string) $request->route('event'));
         });
 
+        RateLimiter::for('promo-checkout', function (Request $request) {
+            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('public-contact', function (Request $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
         RateLimiter::for('public-wishes', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip().'|'.(string) $request->route('slug'));
         });
@@ -118,6 +132,21 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('public-read', function (Request $request) {
             return Limit::perMinute(60)->by($request->ip().'|'.(string) $request->route('slug'));
         });
+
+        $invalidateMarketing = function (): void {
+            app(MarketingCacheService::class)->invalidateAll();
+        };
+
+        foreach ([
+            Article::class,
+            Category::class,
+            Menu::class,
+            Plan::class,
+            Template::class,
+        ] as $modelClass) {
+            $modelClass::saved($invalidateMarketing);
+            $modelClass::deleted($invalidateMarketing);
+        }
     }
 
     /**
