@@ -113,8 +113,13 @@ class GuestImportController extends Controller
                 ->with('info', 'Import ini sudah dikonfirmasi atau sedang diproses.');
         }
 
+        $estimatedNewRows = (int) ($guestImport->valid_rows ?? 0);
+        if ($estimatedNewRows <= 0) {
+            $estimatedNewRows = max(1, (int) $guestImport->total_rows - (int) $guestImport->skipped_count - (int) $guestImport->failed_count);
+        }
+
         try {
-            $quotaService->ensureCanAddGuests($event, max(1, (int) $guestImport->valid_rows));
+            $quotaService->ensureCanAddGuests($event, $estimatedNewRows);
         } catch (QuotaExceededException $e) {
             return back()
                 ->with('error', $e->getMessage())

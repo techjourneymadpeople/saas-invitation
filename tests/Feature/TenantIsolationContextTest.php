@@ -141,6 +141,13 @@ class TenantIsolationContextTest extends TestCase
         $userA->forceFill(['current_tenant_id' => $tenantA->id])->save();
         $userB->forceFill(['current_tenant_id' => $tenantB->id])->save();
 
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId($tenantA->id);
+        $userA->assignRole('tenant-owner');
+        $registrar->setPermissionsTeamId($tenantB->id);
+        $userB->assignRole('tenant-owner');
+        $registrar->setPermissionsTeamId(0);
+
         // Media platform (tenant_id = null)
         MediaFile::create([
             'user_id' => $userA->id,

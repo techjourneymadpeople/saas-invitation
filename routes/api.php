@@ -18,5 +18,6 @@ Route::prefix('public')->group(function () {
         ->name('api.public.invitations.wishes.store');
 
     Route::post('webhooks/midtrans', MidtransWebhookController::class)
+        ->middleware('throttle:midtrans-webhook')
         ->name('api.public.webhooks.midtrans');
 });
