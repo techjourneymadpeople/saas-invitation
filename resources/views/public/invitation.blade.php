@@ -13,7 +13,7 @@
     <meta property="og:url" content="{{ url()->current() }}">
     <meta name="twitter:card" content="summary_large_image">
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/public-invitation.js'])
     @if ($renderedCss !== '')
         <style>{!! $renderedCss !!}</style>
     @endif
@@ -33,15 +33,18 @@
             :cover-image="data_get($tokenData, 'couple.photo')"
         />
 
+        @php
+            $resolvedSessions = $sessions ?? $event->sessions;
+        @endphp
         <div id="invitation-content" class="flex flex-col">
             <x-invitation.countdown :target-date="data_get($tokenData, 'event.starts_at')" />
-            <x-invitation.sessions :sessions="$event->sessions" />
-            <x-invitation.map :venue-name="data_get($tokenData, 'event.location', $event->sessions->first()?->venue_name ?? $event->name)" />
+            <x-invitation.sessions :sessions="$resolvedSessions" />
+            <x-invitation.map :venue-name="data_get($tokenData, 'event.location', $resolvedSessions->first()?->venue_name ?? $event->name)" />
             <x-invitation.rsvp
                 :invitation-slug="$invitation->slug"
                 :guest-code="$guest?->code"
                 :guest-name="$guest?->name"
-                :sessions="$event->sessions"
+                :sessions="$resolvedSessions"
             />
             <x-invitation.wishes
                 :invitation-slug="$invitation->slug"

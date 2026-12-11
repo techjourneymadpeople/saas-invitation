@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\WishStatus;
+use App\Models\GiftAccount;
 use App\Models\Guest;
 use App\Models\Invitation;
+use App\Models\Wish;
 use Illuminate\Support\Facades\Cache;
 
 class InvitationRenderer
@@ -40,6 +43,10 @@ class InvitationRenderer
             'css' => $sanitizedCss,
             'token_data' => $cached['token_data'],
             'music' => $cached['music'],
+            'sessions' => $cached['sessions'] ?? collect(),
+            'approved_wishes' => $cached['approved_wishes'] ?? [],
+            'gift_accounts' => $cached['gift_accounts'] ?? [],
+            'template_thumbnail_url' => $cached['template_thumbnail_url'] ?? null,
         ];
     }
 
@@ -62,7 +69,7 @@ class InvitationRenderer
      */
     protected function compileBasePayload(Invitation $invitation): array
     {
-        $invitation->loadMissing(['event.sessions', 'templateVersion']);
+        $invitation->loadMissing(['event.sessions', 'templateVersion.template']);
 
         $event = $invitation->event;
         $version = $invitation->templateVersion;
@@ -85,11 +92,51 @@ class InvitationRenderer
         // Replace placeholder mentah agar tidak ter-double-escape nanti
         $compiledHtml = str_replace(e(self::GUEST_NAME_PLACEHOLDER), self::GUEST_NAME_PLACEHOLDER, $compiledHtml);
 
+        $approvedWishes = $event
+            ? Wish::withoutGlobalScopes()
+                ->where('tenant_id', $invitation->tenant_id)
+                ->where('event_id', $event->id)
+                ->where('status', WishStatus::Approved->value)
+                ->latest()
+                ->limit(20)
+                ->get(['id', 'author_name', 'message', 'created_at'])
+                ->map(fn (Wish $wish) => [
+                    'id' => $wish->id,
+                    'author_name' => $wish->author_name,
+                    'message' => $wish->message,
+                    'created_at_human' => $wish->created_at?->diffForHumans() ?? 'Baru saja',
+                ])
+                ->all()
+            : [];
+
+        $giftAccounts = $event
+            ? GiftAccount::withoutGlobalScopes()
+                ->where('tenant_id', $invitation->tenant_id)
+                ->where('event_id', $event->id)
+                ->where('is_active', true)
+                ->orderBy('sort')
+                ->orderBy('id')
+                ->get(['id', 'type', 'provider', 'account_number', 'account_name', 'qris_image_url'])
+                ->map(fn (GiftAccount $account) => [
+                    'id' => $account->id,
+                    'type' => $account->type->value,
+                    'provider' => $account->provider,
+                    'account_number' => $account->account_number,
+                    'account_name' => $account->account_name,
+                    'qris_image_url' => $account->qris_image_url,
+                ])
+                ->all()
+            : [];
+
         return [
             'html' => $compiledHtml,
             'css' => $rawCss,
             'token_data' => $tokenData,
             'music' => $content['music'] ?? null,
+            'sessions' => $event ? $event->sessions : collect(),
+            'approved_wishes' => $approvedWishes,
+            'gift_accounts' => $giftAccounts,
+            'template_thumbnail_url' => $version?->template?->thumbnail_url,
         ];
     }
 }

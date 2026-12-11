@@ -8,6 +8,7 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
+                'resources/js/public-invitation.js',
                 'resources/js/template-builder.js',
             ],
             refresh: true,

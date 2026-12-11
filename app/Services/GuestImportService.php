@@ -12,6 +12,7 @@ use App\Models\GuestImport;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
 class GuestImportService
@@ -177,6 +178,9 @@ class GuestImportService
                 &$errors,
                 &$remainingQuota,
             ): void {
+                $batchInsert = [];
+                $now = now();
+
                 foreach ($chunk as $row) {
                     $evaluation = $this->evaluateRow($row, $existingKeys, $existingKeys);
 
@@ -233,7 +237,7 @@ class GuestImportService
                         $categoryId = $categoryCache[$categoryName];
                     }
 
-                    Guest::create([
+                    $batchInsert[] = [
                         'tenant_id' => $import->tenant_id,
                         'event_id' => $event->id,
                         'category_id' => $categoryId,
@@ -241,9 +245,11 @@ class GuestImportService
                         'phone' => $row['phone'] !== '' ? $row['phone'] : null,
                         'email' => $row['email'] !== '' ? strtolower($row['email']) : null,
                         'pax' => (int) $row['pax'],
-                        'code' => Guest::generateUniqueCode(),
-                        'invite_status' => InviteStatus::Pending,
-                    ]);
+                        'code' => Str::random(10),
+                        'invite_status' => InviteStatus::Pending->value,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
 
                     if ($remainingQuota !== null) {
                         $remainingQuota--;
@@ -251,6 +257,28 @@ class GuestImportService
 
                     $this->recordDuplicateKeys($row, $existingKeys);
                     $importedCount++;
+                }
+
+                if ($batchInsert !== []) {
+                    $codes = array_column($batchInsert, 'code');
+                    // Pastikan tidak ada bentrok kode dengan database dalam 1 query batch
+                    $collisions = Guest::withoutGlobalScopes()
+                        ->withTrashed()
+                        ->whereIn('code', $codes)
+                        ->pluck('code')
+                        ->all();
+
+                    if ($collisions !== []) {
+                        $collisionMap = array_flip($collisions);
+                        foreach ($batchInsert as &$item) {
+                            if (isset($collisionMap[$item['code']])) {
+                                $item['code'] = Guest::generateUniqueCode();
+                            }
+                        }
+                        unset($item);
+                    }
+
+                    Guest::insert($batchInsert);
                 }
             });
         }
