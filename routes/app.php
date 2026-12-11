@@ -68,4 +68,5 @@ Route::prefix('app')
         Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
         Route::get('/billing/orders/{order}', [BillingController::class, 'showOrder'])->name('billing.orders.show');
+        Route::get('/billing/orders/{order}/invoice', [BillingController::class, 'invoice'])->name('billing.orders.invoice');
     });

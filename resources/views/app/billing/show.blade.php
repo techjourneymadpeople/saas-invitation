@@ -5,9 +5,14 @@
         :backUrl="route('app.billing.index')"
     >
         <x-slot:actions>
-            <x-button href="{{ route('app.billing.index') }}" variant="secondary" size="sm">
-                Kembali ke Billing
-            </x-button>
+            <div class="flex items-center gap-2">
+                <x-button href="{{ route('app.billing.orders.invoice', $order) }}" variant="primary" size="sm">
+                    Unduh Invoice (PDF)
+                </x-button>
+                <x-button href="{{ route('app.billing.index') }}" variant="secondary" size="sm">
+                    Kembali ke Billing
+                </x-button>
+            </div>
         </x-slot:actions>
     </x-page-header>
 

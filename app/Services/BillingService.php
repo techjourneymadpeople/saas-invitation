@@ -178,6 +178,79 @@ class BillingService
         });
     }
 
+    public function activateManual(Order $order, ?string $notes = null): Order
+    {
+        return DB::transaction(function () use ($order, $notes): Order {
+            $locked = Order::withoutGlobalScopes()
+                ->with('plan')
+                ->where('id', $order->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status === OrderStatus::Refunded) {
+                throw new RuntimeException('Order yang sudah di-refund tidak dapat diaktifkan kembali.');
+            }
+
+            if ($locked->status === OrderStatus::Paid && $locked->subscription_id !== null) {
+                return $locked;
+            }
+
+            Subscription::withoutGlobalScopes()
+                ->where('tenant_id', $locked->tenant_id)
+                ->where('status', SubscriptionStatus::Active->value)
+                ->update(['status' => SubscriptionStatus::Expired->value]);
+
+            $durationDays = max(1, (int) ($locked->plan?->duration_days ?? 30));
+            $subscription = Subscription::create([
+                'tenant_id' => $locked->tenant_id,
+                'plan_id' => $locked->plan_id,
+                'status' => SubscriptionStatus::Active,
+                'starts_at' => now(),
+                'ends_at' => now()->addDays($durationDays),
+            ]);
+
+            $locked->forceFill([
+                'status' => OrderStatus::Paid,
+                'subscription_id' => $subscription->id,
+                'paid_at' => $locked->paid_at ?? now(),
+            ])->save();
+
+            $payment = Payment::withoutGlobalScopes()
+                ->where('tenant_id', $locked->tenant_id)
+                ->where('order_id', $locked->id)
+                ->latest('id')
+                ->first();
+
+            if ($payment) {
+                $payment->forceFill([
+                    'payment_type' => $payment->payment_type ?: 'manual_activation',
+                    'status' => PaymentStatus::Settlement,
+                    'paid_at' => $payment->paid_at ?? now(),
+                    'raw_payload' => array_merge($payment->raw_payload ?? [], array_filter([
+                        'manual_notes' => $notes,
+                        'activated_at' => now()->toIso8601String(),
+                    ])),
+                ])->save();
+            } else {
+                Payment::create([
+                    'tenant_id' => $locked->tenant_id,
+                    'order_id' => $locked->id,
+                    'gateway' => 'manual',
+                    'payment_type' => 'manual_activation',
+                    'status' => PaymentStatus::Settlement,
+                    'amount' => $locked->amount,
+                    'paid_at' => now(),
+                    'raw_payload' => array_filter([
+                        'manual_notes' => $notes,
+                        'activated_at' => now()->toIso8601String(),
+                    ]),
+                ]);
+            }
+
+            return $locked;
+        });
+    }
+
     public function refundManual(Order $order, ?string $reason = null): Order
     {
         return DB::transaction(function () use ($order, $reason): Order {

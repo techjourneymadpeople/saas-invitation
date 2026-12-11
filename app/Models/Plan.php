@@ -38,6 +38,11 @@ class Plan extends Model
         return $this->hasMany(Subscription::class);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);

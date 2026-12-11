@@ -11,7 +11,9 @@ use App\Services\BillingService;
 use App\Services\MidtransService;
 use App\Services\QuotaService;
 use App\Support\TenantContext;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -68,5 +70,18 @@ class BillingController extends Controller
             'snapScriptUrl' => $midtrans->snapScriptUrl(),
             'clientKey' => (string) config('services.midtrans.client_key'),
         ]);
+    }
+
+    public function invoice(Order $order): Response
+    {
+        Gate::authorize('view', $order);
+
+        $order->load(['tenant', 'plan', 'user', 'payments']);
+
+        $pdf = Pdf::loadView('pdf.invoice', [
+            'order' => $order,
+        ]);
+
+        return $pdf->download("invoice-{$order->order_number}.pdf");
     }
 }

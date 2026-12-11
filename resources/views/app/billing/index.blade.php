@@ -110,9 +110,12 @@
                                         <x-badge :variant="$variant">{{ $order->status->label() }}</x-badge>
                                     </td>
                                     <td class="px-4 py-3 text-xs text-slate-500">{{ $order->created_at?->format('d M Y H:i') }}</td>
-                                    <td class="px-4 py-3 text-right">
+                                    <td class="px-4 py-3 text-right space-x-2">
                                         <x-button href="{{ route('app.billing.orders.show', $order) }}" variant="secondary" size="sm">
                                             Detail
+                                        </x-button>
+                                        <x-button href="{{ route('app.billing.orders.invoice', $order) }}" variant="ghost" size="sm">
+                                            Invoice PDF
                                         </x-button>
                                     </td>
                                 </tr>
