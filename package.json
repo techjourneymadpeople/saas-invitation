@@ -21,6 +21,7 @@
         "grapesjs": "^0.23.9",
         "gridjs": "^6.2.0",
         "heroicons": "^2.2.0",
+        "html5-qrcode": "^2.3.9",
         "tom-select": "^2.6.2"
     }
 }

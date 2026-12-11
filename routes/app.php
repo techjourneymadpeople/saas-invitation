@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\App\BillingController;
+use App\Http\Controllers\App\CheckInController;
 use App\Http\Controllers\App\DashboardController;
 use App\Http\Controllers\App\EventController;
 use App\Http\Controllers\App\EventInteractionController;
@@ -54,6 +55,23 @@ Route::prefix('app')
         Route::post('events/{event}/guests/import/{guestImport}/confirm', [GuestImportController::class, 'confirm'])->name('events.guests.import.confirm');
         Route::get('events/{event}/guests/export/excel', [GuestController::class, 'exportExcel'])->name('events.guests.export.excel');
         Route::get('events/{event}/guests/export/pdf', [GuestController::class, 'exportPdf'])->name('events.guests.export.pdf');
+        Route::get('events/{event}/guests/{guest}/qr/png', [GuestController::class, 'downloadQrPng'])->name('events.guests.qr.png');
+        Route::get('events/{event}/guests/{guest}/qr/pdf', [GuestController::class, 'downloadQrPdf'])->name('events.guests.qr.pdf');
+
+        Route::get('events/{event}/checkin', [CheckInController::class, 'index'])->name('events.checkin.index');
+        Route::get('events/{event}/checkin/roster', [CheckInController::class, 'roster'])->name('events.checkin.roster');
+        Route::get('events/{event}/checkin/search', [CheckInController::class, 'search'])
+            ->middleware('throttle:checkin-search')
+            ->name('events.checkin.search');
+        Route::post('events/{event}/checkin/scan', [CheckInController::class, 'scan'])->name('events.checkin.scan');
+        Route::post('events/{event}/checkin/sync', [CheckInController::class, 'sync'])
+            ->middleware('throttle:checkin-sync')
+            ->name('events.checkin.sync');
+        Route::post('events/{event}/checkin/{checkIn}/cancel', [CheckInController::class, 'cancel'])->name('events.checkin.cancel');
+        Route::get('events/{event}/checkin/dashboard', [CheckInController::class, 'dashboard'])->name('events.checkin.dashboard');
+        Route::get('events/{event}/checkin/export', [CheckInController::class, 'export'])->name('events.checkin.export');
+        Route::post('events/{event}/checkin/operators', [CheckInController::class, 'assignOperator'])->name('events.checkin.operators.assign');
+        Route::delete('events/{event}/checkin/operators/{operator}', [CheckInController::class, 'removeOperator'])->name('events.checkin.operators.remove');
         Route::post('events/{event}/guests', [GuestController::class, 'store'])->name('events.guests.store');
         Route::put('events/{event}/guests/{guest}', [GuestController::class, 'update'])->name('events.guests.update');
         Route::delete('events/{event}/guests/{guest}', [GuestController::class, 'destroy'])->name('events.guests.destroy');

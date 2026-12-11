@@ -10,6 +10,7 @@ use App\Http\Requests\App\StoreGuestRequest;
 use App\Http\Requests\App\UpdateGuestRequest;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Services\GuestQrService;
 use App\Services\QuotaService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -151,5 +152,34 @@ class GuestController extends Controller
         ])->setPaper('a4', 'landscape');
 
         return $pdf->download('tamu-'.$event->slug.'-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    public function downloadQrPng(Event $event, Guest $guest, GuestQrService $qrService): Response
+    {
+        Gate::authorize('view', $event);
+        Gate::authorize('view', $guest);
+
+        if ((int) $guest->event_id !== (int) $event->id) {
+            abort(404);
+        }
+
+        $png = $qrService->renderPng($guest);
+
+        return response($png, 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'attachment; filename="qr-'.$guest->code.'.png"',
+        ]);
+    }
+
+    public function downloadQrPdf(Event $event, Guest $guest, GuestQrService $qrService): Response
+    {
+        Gate::authorize('view', $event);
+        Gate::authorize('view', $guest);
+
+        if ((int) $guest->event_id !== (int) $event->id) {
+            abort(404);
+        }
+
+        return $qrService->downloadPdf($guest);
     }
 }

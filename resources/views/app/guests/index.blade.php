@@ -106,6 +106,12 @@
                                         >
                                             Ubah
                                         </button>
+                                        <a href="{{ route('app.events.guests.qr.png', [$event, $guest]) }}" class="text-xs font-semibold text-sky-600 hover:underline">
+                                            QR PNG
+                                        </a>
+                                        <a href="{{ route('app.events.guests.qr.pdf', [$event, $guest]) }}" class="text-xs font-semibold text-emerald-600 hover:underline">
+                                            QR PDF
+                                        </a>
                                         <form method="POST" action="{{ route('app.events.guests.destroy', [$event, $guest]) }}" onsubmit="return confirm('Hapus tamu ini?')">
                                             @csrf
                                             @method('DELETE')

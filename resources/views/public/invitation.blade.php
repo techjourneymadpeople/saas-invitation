@@ -53,6 +53,7 @@
                 :wishes="$approvedWishes ?? []"
             />
             <x-invitation.gift :accounts="$giftAccounts ?? []" />
+            <x-invitation.qr-ticket :guest="$guest" />
             @if ($music)
                 <x-invitation.music
                     :title="$music['title'] ?? 'Musik Latar'"

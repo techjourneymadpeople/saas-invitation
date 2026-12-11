@@ -178,4 +178,19 @@ class QuotaService
             );
         }
     }
+
+    public function ensureCanUseQrCheckin(?int $tenantId = null): void
+    {
+        $plan = $this->resolveActivePlan($tenantId);
+        if (! $plan) {
+            throw new QuotaExceededException('Paket langganan belum tersedia. Hubungi administrator.');
+        }
+
+        $allowed = (bool) $plan->limit('qr_checkin', false);
+        if (! $allowed) {
+            throw new QuotaExceededException(
+                "Fitur QR Check-in tidak tersedia pada paket '{$plan->name}'. Silakan tingkatkan paket Anda."
+            );
+        }
+    }
 }

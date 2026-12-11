@@ -17,6 +17,9 @@
                 <x-button href="{{ route('app.events.interactions.index', $event) }}" variant="secondary" size="sm">
                     RSVP, Ucapan &amp; Amplop
                 </x-button>
+                <x-button href="{{ route('app.events.checkin.index', $event) }}" variant="secondary" size="sm">
+                    QR Check-In
+                </x-button>
                 <x-button href="{{ route('app.events.edit', $event) }}" variant="secondary" size="sm">
                     Ubah Acara
                 </x-button>

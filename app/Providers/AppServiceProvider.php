@@ -103,6 +103,14 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->ip());
         });
 
+        RateLimiter::for('checkin-search', function (Request $request) {
+            return Limit::perMinute(60)->by(($request->user()?->id ?: $request->ip()).'|'.(string) $request->route('event'));
+        });
+
+        RateLimiter::for('checkin-sync', function (Request $request) {
+            return Limit::perMinute(30)->by(($request->user()?->id ?: $request->ip()).'|'.(string) $request->route('event'));
+        });
+
         RateLimiter::for('public-wishes', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip().'|'.(string) $request->route('slug'));
         });
