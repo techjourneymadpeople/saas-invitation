@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\App\BillingController;
 use App\Http\Controllers\App\DashboardController;
 use App\Http\Controllers\App\EventController;
 use App\Http\Controllers\App\EventInteractionController;
@@ -63,4 +64,8 @@ Route::prefix('app')
 
         Route::get('/media/api', [MediaController::class, 'apiList'])->name('media.api');
         Route::post('/media', [MediaController::class, 'store'])->name('media.store');
+
+        Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
+        Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+        Route::get('/billing/orders/{order}', [BillingController::class, 'showOrder'])->name('billing.orders.show');
     });
