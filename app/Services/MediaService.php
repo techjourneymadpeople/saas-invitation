@@ -276,22 +276,82 @@ class MediaService
      */
     public function sanitizeSvg(string $svg): string
     {
-        // 1. Strip XML DOCTYPE and ENTITY declarations to mitigate XXE
-        $svg = preg_replace('/<!DOCTYPE[^>]*>/i', '', $svg);
-        $svg = preg_replace('/<!ENTITY[^>]*>/i', '', $svg);
+        // 1. Strip XML DOCTYPE, ENTITY, and processing instructions to mitigate XXE
+        $svg = preg_replace('/<!DOCTYPE[^>]*>/is', '', $svg) ?? '';
+        $svg = preg_replace('/<!ENTITY[^>]*>/is', '', $svg) ?? '';
+        $svg = preg_replace('/<\?xml-stylesheet[^>]*\?>/is', '', $svg) ?? '';
 
-        // 2. Strip <script>...</script> tags entirely
-        $svg = preg_replace('/<\s*script[^>]*>.*?<\s*\/\s*script\s*>/is', '', $svg);
-        $svg = preg_replace('/<\s*script[^>]*>/i', '', $svg);
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $previousErrors = libxml_use_internal_errors(true);
 
-        // 3. Strip <foreignObject>...</foreignObject> tags
-        $svg = preg_replace('/<\s*foreignObject[^>]*>.*?<\s*\/\s*foreignObject\s*>/is', '', $svg);
+        $loaded = $dom->loadXML($svg, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousErrors);
 
-        // 4. Strip inline event handlers (onload, onclick, onerror, etc.)
-        $svg = preg_replace('/\s+on[a-z]+\s*=\s*(["\'][^"\']*["\']|[^\s>]+)/i', '', $svg);
+        if ($loaded && $dom->documentElement) {
+            $blockedTags = ['script', 'foreignobject', 'iframe', 'object', 'embed', 'applet', 'meta', 'link', 'handler', 'base'];
+            $xpath = new \DOMXPath($dom);
 
-        // 5. Strip javascript: and data:text/html URIs in href, xlink:href, etc.
-        $svg = preg_replace('/(href|xlink:href)\s*=\s*["\']\s*(javascript:|data:text\/html)[^"\']*["\']/i', '$1="#"', $svg);
+            foreach ($blockedTags as $tag) {
+                $nodes = $xpath->query('//*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")="'.$tag.'"]');
+                if ($nodes) {
+                    foreach ($nodes as $node) {
+                        $node->parentNode?->removeChild($node);
+                    }
+                }
+            }
+
+            $allElements = $dom->getElementsByTagName('*');
+            for ($i = $allElements->length - 1; $i >= 0; $i--) {
+                $el = $allElements->item($i);
+                if (! $el instanceof \DOMElement || ! $el->hasAttributes()) {
+                    continue;
+                }
+
+                $toRemove = [];
+                foreach ($el->attributes as $attr) {
+                    $attrName = strtolower($attr->nodeName);
+                    $attrValue = html_entity_decode($attr->nodeValue, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    $normalizedValue = preg_replace('/[\x00-\x20]+/', '', strtolower($attrValue)) ?? '';
+
+                    if (str_starts_with($attrName, 'on')) {
+                        $toRemove[] = $attr->nodeName;
+
+                        continue;
+                    }
+
+                    if (in_array($attrName, ['href', 'xlink:href', 'src', 'action', 'formaction'], true)) {
+                        if (
+                            str_starts_with($normalizedValue, 'javascript:')
+                            || str_starts_with($normalizedValue, 'vbscript:')
+                            || (str_starts_with($normalizedValue, 'data:') && ! str_starts_with($normalizedValue, 'data:image/png;base64,') && ! str_starts_with($normalizedValue, 'data:image/jpeg;base64,') && ! str_starts_with($normalizedValue, 'data:image/webp;base64,'))
+                        ) {
+                            $toRemove[] = $attr->nodeName;
+                        }
+                    }
+
+                    if ($attrName === 'style' && (str_contains($normalizedValue, 'expression(') || str_contains($normalizedValue, 'javascript:') || str_contains($normalizedValue, '@import'))) {
+                        $toRemove[] = $attr->nodeName;
+                    }
+                }
+
+                foreach ($toRemove as $attrName) {
+                    $el->removeAttribute($attrName);
+                }
+            }
+
+            $clean = $dom->saveXML($dom->documentElement);
+            if ($clean !== false) {
+                return $clean;
+            }
+        }
+
+        // Fallback regex sanitization jika XML tidak well-formed
+        $svg = preg_replace('/<\s*script[^>]*>.*?<\s*\/\s*script\s*>/is', '', $svg) ?? '';
+        $svg = preg_replace('/<\s*script[^>]*>/i', '', $svg) ?? '';
+        $svg = preg_replace('/<\s*foreignObject[^>]*>.*?<\s*\/\s*foreignObject\s*>/is', '', $svg) ?? '';
+        $svg = preg_replace('/\s+on[a-z]+\s*=\s*(["\'][^"\']*["\']|[^\s>]+)/i', '', $svg) ?? '';
+        $svg = preg_replace('/(href|xlink:href|src)\s*=\s*["\']\s*(javascript:|vbscript:|data:)[^"\']*["\']/i', '$1="#"', $svg) ?? '';
 
         return $svg;
     }

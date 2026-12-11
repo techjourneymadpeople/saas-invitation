@@ -99,6 +99,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip().'|'.(string) $request->route('slug'));
         });
 
+        RateLimiter::for('midtrans-webhook', function (Request $request) {
+            return Limit::perMinute(60)->by($request->ip());
+        });
+
         RateLimiter::for('public-wishes', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip().'|'.(string) $request->route('slug'));
         });

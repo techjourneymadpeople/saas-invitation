@@ -20,6 +20,8 @@ class MediaController extends Controller
      */
     public function apiList(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->canAny(['event-access', 'invitation-update', 'media-access']), 403);
+
         $query = MediaFile::latest();
 
         if ($search = $request->input('search')) {
@@ -50,8 +52,15 @@ class MediaController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        abort_unless($request->user()?->canAny(['event-access', 'invitation-update', 'media-access']), 403);
+
         $request->validate([
-            'file' => ['required', 'file'],
+            'file' => [
+                'required',
+                'file',
+                'max:20480',
+                'mimes:jpeg,jpg,png,gif,webp,svg,avif,mp3,wav,m4a,aac,ogg,mp4,webm,pdf',
+            ],
             'usage' => ['nullable', 'string', 'max:50'],
         ]);
 
