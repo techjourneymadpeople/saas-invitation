@@ -140,9 +140,9 @@ class TemplateManagementTest extends TestCase
             'status' => 'invalid-status',
         ])->assertSessionHasErrors(['status']);
 
-        // Editor tidak punya permission template-delete (403)
+        // Editor memiliki permission template-delete (berhasil menghapus template)
         $this->actingAs($editor)->delete(route('admin.templates.destroy', $template))
-            ->assertStatus(403);
+            ->assertRedirect(route('admin.templates.index'));
 
         // Tenant user tidak punya akses admin templates (403)
         ['user' => $tenantUser, 'tenant' => $tenant] = $this->createTenantWithUser();

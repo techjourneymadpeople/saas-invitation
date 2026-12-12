@@ -207,6 +207,7 @@ class TenantFoundationSchemaTest extends TestCase
         $registrar->setPermissionsTeamId(0);
         $editor->unsetRelation('roles')->unsetRelation('permissions');
         $this->assertTrue($editor->hasRole('editor'));
-        $this->assertTrue($editor->hasPermissionTo('article-create'));
+        $this->assertTrue($editor->hasPermissionTo('template-create'));
+        $this->assertFalse($editor->hasPermissionTo('article-create'));
     }
 }

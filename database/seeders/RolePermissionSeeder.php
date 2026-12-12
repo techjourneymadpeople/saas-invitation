@@ -137,17 +137,22 @@ class RolePermissionSeeder extends Seeder
         $superAdminRole = Role::firstOrCreate(['name' => 'super-admin', 'guard_name' => 'web']);
         $superAdminRole->syncPermissions(Permission::all());
 
-        // Role Platform: Admin (operasional platform)
+        // Role Platform: Admin (operasional platform + kelola user)
         $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-        $adminRole->syncPermissions(Permission::whereNotIn('name', [
-            'activity-log-delete',
-            'activity-log-clear',
-        ])->get());
-
-        // Role Platform: Editor (konten, kategori, media, menu)
-        $editorRole = Role::firstOrCreate(['name' => 'editor', 'guard_name' => 'web']);
-        $editorRole->syncPermissions([
+        $adminRole->syncPermissions([
             'dashboard-access',
+            'user-access',
+            'user-create',
+            'user-update',
+            'user-detail',
+            'user-delete',
+            'lead-access',
+            'lead-detail',
+            'lead-update',
+            'lead-export',
+            'lead-delete',
+            'visitor-access',
+            'visitor-refresh',
             'article-access',
             'article-create',
             'article-update',
@@ -160,18 +165,29 @@ class RolePermissionSeeder extends Seeder
             'media-access',
             'media-create',
             'media-delete',
-            'menu-access',
             'template-access',
             'template-create',
             'template-update',
+            'template-delete',
             'template-builder',
         ]);
 
-        // Role Platform: User standar
-        $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
-        $userRole->syncPermissions([
+        // Role Platform: Editor (hanya mengelola template undangan)
+        $editorRole = Role::firstOrCreate(['name' => 'editor', 'guard_name' => 'web']);
+        $editorRole->syncPermissions([
             'dashboard-access',
+            'template-access',
+            'template-create',
+            'template-update',
+            'template-delete',
+            'template-builder',
+            'media-access',
+            'media-create',
         ]);
+
+        // Role Platform: User (untuk pengguna yang registrasi, tanpa akses /admin)
+        $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        $userRole->syncPermissions([]);
 
         // Role Tenant: Tenant Owner
         $tenantOwnerRole = Role::firstOrCreate(['name' => 'tenant-owner', 'guard_name' => 'web']);

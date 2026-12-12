@@ -103,7 +103,7 @@ class CreateNewUser implements CreatesNewUsers
     }
 
     /**
-     * Tetapkan role tenant-owner pada konteks tenant yang baru dibuat.
+     * Tetapkan role global 'user' dan role 'tenant-owner' pada konteks tenant yang baru dibuat.
      */
     protected function assignTenantOwnerRole(User $user, Tenant $tenant): void
     {
@@ -112,7 +112,16 @@ class CreateNewUser implements CreatesNewUsers
 
         try {
             if (config('permission.teams')) {
+                $registrar->setPermissionsTeamId(0);
+            }
+
+            if (Role::where('name', 'user')->exists()) {
+                $user->assignRole('user');
+            }
+
+            if (config('permission.teams')) {
                 $registrar->setPermissionsTeamId($tenant->id);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
             }
 
             if (Role::where('name', 'tenant-owner')->exists()) {

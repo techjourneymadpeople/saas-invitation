@@ -62,6 +62,10 @@ class FortifyTenantRegistrationTest extends TestCase
         ]);
 
         $registrar = app(PermissionRegistrar::class);
+        $registrar->setPermissionsTeamId(0);
+        $user->unsetRelation('roles')->unsetRelation('permissions');
+        $this->assertTrue($user->hasRole('user'));
+
         $registrar->setPermissionsTeamId($tenant->id);
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
