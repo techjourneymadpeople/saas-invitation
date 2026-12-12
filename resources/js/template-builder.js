@@ -14,28 +14,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusEl = document.getElementById('builder-save-status');
     const versionBadge = document.getElementById('builder-version-badge');
     const saveBtn = document.getElementById('builder-save-btn');
-    const deviceButtons = document.querySelectorAll('[data-device-btn]');
-    const leftTabButtons = document.querySelectorAll('[data-left-tab]');
-    const rightTabButtons = document.querySelectorAll('[data-right-tab]');
 
     const setStatus = (text, tone = 'muted') => {
         if (!statusEl) return;
         statusEl.textContent = text;
         statusEl.className = 'text-xs font-medium ' + (
             tone === 'success'
-                ? 'text-emerald-600'
+                ? 'text-emerald-400'
                 : tone === 'error'
-                    ? 'text-rose-600'
-                    : 'text-slate-500'
+                    ? 'text-rose-400'
+                    : 'text-slate-400'
         );
     };
 
     const editor = grapesjs.init({
-        container: '#gjs-canvas',
+        container: '#gjs',
         height: '100%',
         width: 'auto',
         fromElement: false,
-        panels: { defaults: [] },
         deviceManager: {
             devices: [
                 {
@@ -64,13 +60,18 @@ document.addEventListener('DOMContentLoaded', () => {
             ],
         },
         blockManager: {
-            appendTo: '#gjs-blocks',
             blocks: [
                 {
                     id: 'section-stack',
                     label: 'Bagian (Stack)',
-                    category: 'Tata Letak',
+                    category: 'Dasar',
                     content: '<section style="display:flex;flex-direction:column;gap:12px;padding:24px 16px;"><h2 style="margin:0;font-size:20px;">Judul Bagian</h2><p style="margin:0;font-size:14px;">Isi teks undangan di sini.</p></section>',
+                },
+                {
+                    id: 'columns-2',
+                    label: '2 Kolom',
+                    category: 'Dasar',
+                    content: '<div style="display:flex;gap:12px;padding:12px;"><div style="flex:1;min-height:60px;padding:8px;">Kolom 1</div><div style="flex:1;min-height:60px;padding:8px;">Kolom 2</div></div>',
                 },
                 {
                     id: 'heading-text',
@@ -85,38 +86,56 @@ document.addEventListener('DOMContentLoaded', () => {
                     content: '<p style="margin:0;font-size:14px;line-height:1.6;text-align:center;">Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i.</p>',
                 },
                 {
+                    id: 'image-block',
+                    label: 'Gambar',
+                    category: 'Dasar',
+                    select: true,
+                    content: { type: 'image' },
+                    activate: true,
+                },
+                {
                     id: 'button-cta',
                     label: 'Tombol',
                     category: 'Dasar',
                     content: '<a href="#rsvp" style="display:inline-block;padding:10px 20px;background:#0f172a;color:#ffffff;border-radius:8px;text-decoration:none;font-size:14px;">Buka Undangan</a>',
                 },
+                {
+                    id: 'divider-line',
+                    label: 'Pembatas',
+                    category: 'Dasar',
+                    content: '<hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;" />',
+                },
+                {
+                    id: 'spacer-box',
+                    label: 'Spasi',
+                    category: 'Dasar',
+                    content: '<div style="height:24px;"></div>',
+                },
             ],
         },
-        layerManager: {
-            appendTo: '#gjs-layers',
-        },
         styleManager: {
-            appendTo: '#gjs-styles',
             sectors: [
+                {
+                    name: 'Dimensi',
+                    open: false,
+                    buildProps: ['width', 'height', 'max-width', 'min-height', 'margin', 'padding'],
+                },
                 {
                     name: 'Tata Letak',
                     open: true,
-                    buildProps: ['display', 'flex-direction', 'justify-content', 'align-items', 'gap', 'padding', 'margin'],
+                    buildProps: ['display', 'flex-direction', 'justify-content', 'align-items', 'gap'],
                 },
                 {
                     name: 'Tipografi',
                     open: false,
-                    buildProps: ['font-family', 'font-size', 'font-weight', 'line-height', 'color', 'text-align'],
+                    buildProps: ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'line-height', 'color', 'text-align', 'text-shadow'],
                 },
                 {
-                    name: 'Latar & Garis',
+                    name: 'Dekorasi',
                     open: false,
-                    buildProps: ['background-color', 'border-radius', 'border'],
+                    buildProps: ['background-color', 'background-image', 'border-radius', 'border', 'box-shadow', 'opacity'],
                 },
             ],
-        },
-        traitManager: {
-            appendTo: '#gjs-traits',
         },
         assetManager: {
             upload: uploadUrl,
@@ -177,59 +196,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Daftarkan custom component blok dinamis undangan
     registerInvitationBlocks(editor);
 
-    // Set viewport mobile sebagai default
+    // Set viewport mobile sebagai default & buka panel Blocks standar GrapesJS
     editor.setDevice('Mobile');
-
-    const updateDeviceButtons = (activeDevice) => {
-        deviceButtons.forEach((btn) => {
-            const isActive = btn.dataset.deviceBtn === activeDevice;
-            btn.classList.toggle('bg-[#00B7FF]', isActive);
-            btn.classList.toggle('text-white', isActive);
-            btn.classList.toggle('bg-slate-100', !isActive);
-            btn.classList.toggle('text-slate-700', !isActive);
-        });
-    };
-
-    updateDeviceButtons('Mobile');
-
-    deviceButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const targetDevice = btn.dataset.deviceBtn;
-            editor.setDevice(targetDevice);
-            updateDeviceButtons(targetDevice);
-        });
-    });
-
-    // Tab switcher panel kiri (Blok / Layer)
-    leftTabButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const target = btn.dataset.leftTab;
-            leftTabButtons.forEach((b) => {
-                const active = b.dataset.leftTab === target;
-                b.classList.toggle('border-[#00B7FF]', active);
-                b.classList.toggle('text-[#00B7FF]', active);
-                b.classList.toggle('border-transparent', !active);
-                b.classList.toggle('text-slate-500', !active);
-            });
-            document.getElementById('gjs-blocks')?.classList.toggle('hidden', target !== 'blocks');
-            document.getElementById('gjs-layers')?.classList.toggle('hidden', target !== 'layers');
-        });
-    });
-
-    // Tab switcher panel kanan (Gaya / Properti)
-    rightTabButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const target = btn.dataset.rightTab;
-            rightTabButtons.forEach((b) => {
-                const active = b.dataset.rightTab === target;
-                b.classList.toggle('border-[#00B7FF]', active);
-                b.classList.toggle('text-[#00B7FF]', active);
-                b.classList.toggle('border-transparent', !active);
-                b.classList.toggle('text-slate-500', !active);
-            });
-            document.getElementById('gjs-styles')?.classList.toggle('hidden', target !== 'styles');
-            document.getElementById('gjs-traits')?.classList.toggle('hidden', target !== 'traits');
-        });
+    editor.on('load', () => {
+        const blocksBtn = editor.Panels.getButton('views', 'open-blocks');
+        blocksBtn?.set('active', 1);
     });
 
     const triggerSave = async () => {

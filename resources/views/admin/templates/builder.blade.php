@@ -7,7 +7,7 @@
     <title>Builder: {{ $template->name }} - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/template-builder.js'])
 </head>
-<body class="h-full overflow-hidden bg-slate-100 text-slate-800 antialiased">
+<body class="h-full overflow-hidden bg-[#2b2b2b] text-slate-800 antialiased">
     <div
         id="template-builder-app"
         data-load-url="{{ route('admin.templates.builder.load', $template) }}"
@@ -17,96 +17,49 @@
         data-csrf-token="{{ csrf_token() }}"
         class="h-screen flex flex-col"
     >
-        <!-- Top Toolbar -->
-        <header class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-4 shrink-0">
+        <!-- Minimal Top Action Bar -->
+        <header class="h-12 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between gap-4 shrink-0 text-white">
             <div class="flex items-center gap-3 min-w-0">
                 <a
                     href="{{ route('admin.templates.index') }}"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors shrink-0"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 transition-colors shrink-0"
                 >
                     &larr; Kembali
                 </a>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-sm font-bold text-slate-900 truncate">{{ $template->name }}</h1>
-                        <span id="builder-version-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700">
-                            v{{ $version?->version ?? 1 }}
-                        </span>
-                    </div>
+                <div class="flex items-center gap-2 min-w-0">
+                    <h1 class="text-sm font-bold text-white truncate">{{ $template->name }}</h1>
+                    <span id="builder-version-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 shrink-0">
+                        v{{ $version?->version ?? 1 }}
+                    </span>
+                    <span class="hidden md:inline text-[11px] text-slate-400 shrink-0">
+                        (Default Mobile: 360px / 390px)
+                    </span>
                 </div>
             </div>
 
-            <!-- Device Switcher (Mobile default) -->
-            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
-                <button type="button" data-device-btn="MobileS" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors">
-                    360px
-                </button>
-                <button type="button" data-device-btn="Mobile" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors">
-                    390px
-                </button>
-                <button type="button" data-device-btn="Tablet" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors">
-                    Tablet
-                </button>
-                <button type="button" data-device-btn="Desktop" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors">
-                    Desktop
-                </button>
-            </div>
-
-            <!-- Save & Preview Action -->
             <div class="flex items-center gap-2.5 shrink-0">
-                <span id="builder-save-status" class="text-xs font-medium text-slate-500">Siap</span>
+                <span id="builder-save-status" class="text-xs font-medium text-slate-400">Siap</span>
                 <a
                     href="{{ route('admin.templates.preview', $template) }}"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 transition-colors"
                 >
                     Pratinjau
                 </a>
                 <button
                     id="builder-save-btn"
                     type="button"
-                    class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#00B7FF] to-[#FF8383] hover:opacity-95 shadow-sm transition-opacity disabled:opacity-50"
+                    class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-[#00B7FF] to-[#FF8383] hover:opacity-95 shadow-sm transition-opacity disabled:opacity-50"
                 >
                     Simpan Desain
                 </button>
             </div>
         </header>
 
-        <!-- Main Workspace -->
-        <div class="flex-1 flex min-h-0">
-            <!-- Left Panel: Blocks & Layers -->
-            <aside class="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 min-h-0">
-                <div class="grid grid-cols-2 border-b border-slate-200 text-xs font-semibold shrink-0">
-                    <button type="button" data-left-tab="blocks" class="py-2.5 border-b-2 border-[#00B7FF] text-[#00B7FF]">
-                        Blok
-                    </button>
-                    <button type="button" data-left-tab="layers" class="py-2.5 border-b-2 border-transparent text-slate-500">
-                        Layer
-                    </button>
-                </div>
-                <div id="gjs-blocks" class="flex-1 overflow-y-auto p-2"></div>
-                <div id="gjs-layers" class="flex-1 overflow-y-auto p-2 hidden"></div>
-            </aside>
-
-            <!-- Center Canvas -->
-            <main class="flex-1 bg-slate-200/80 min-w-0 min-h-0 overflow-hidden">
-                <div id="gjs-canvas" class="h-full w-full"></div>
-            </main>
-
-            <!-- Right Panel: Styles & Traits -->
-            <aside class="w-72 bg-white border-l border-slate-200 flex flex-col shrink-0 min-h-0">
-                <div class="grid grid-cols-2 border-b border-slate-200 text-xs font-semibold shrink-0">
-                    <button type="button" data-right-tab="styles" class="py-2.5 border-b-2 border-[#00B7FF] text-[#00B7FF]">
-                        Gaya
-                    </button>
-                    <button type="button" data-right-tab="traits" class="py-2.5 border-b-2 border-transparent text-slate-500">
-                        Properti
-                    </button>
-                </div>
-                <div id="gjs-styles" class="flex-1 overflow-y-auto p-2"></div>
-                <div id="gjs-traits" class="flex-1 overflow-y-auto p-2 hidden"></div>
-            </aside>
+        <!-- Standard GrapesJS Editor Container -->
+        <div class="flex-1 min-h-0 relative">
+            <div id="gjs" class="h-full w-full"></div>
         </div>
     </div>
 </body>
