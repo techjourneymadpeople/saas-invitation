@@ -186,4 +186,48 @@ class InvitationController extends Controller
                 : "Slug '{$rawSlug}' sudah digunakan. Saran: '{$suggestion}'.",
         ]);
     }
+
+    public function generatePreviewToken(Request $request, Event $event): RedirectResponse
+    {
+        Gate::authorize('update', $event);
+
+        $invitation = $event->primaryInvitation;
+        if (! $invitation) {
+            return back()->withErrors([
+                'publish' => ['Pengaturan undangan belum dibuat.'],
+            ]);
+        }
+
+        $validated = $request->validate([
+            'expires_in_days' => ['nullable', 'integer', 'in:7,30'],
+        ]);
+
+        $days = $validated['expires_in_days'] ?? null;
+
+        $invitation->forceFill([
+            'preview_token' => Str::random(40),
+            'preview_expires_at' => $days ? now()->addDays((int) $days) : null,
+        ])->save();
+
+        return redirect()
+            ->route('app.events.show', $event)
+            ->with('success', 'Tautan preview bertoken baru berhasil dibuat.');
+    }
+
+    public function revokePreviewToken(Event $event): RedirectResponse
+    {
+        Gate::authorize('update', $event);
+
+        $invitation = $event->primaryInvitation;
+        if ($invitation) {
+            $invitation->forceFill([
+                'preview_token' => null,
+                'preview_expires_at' => null,
+            ])->save();
+        }
+
+        return redirect()
+            ->route('app.events.show', $event)
+            ->with('success', 'Tautan preview bertoken telah dicabut.');
+    }
 }

@@ -138,12 +138,23 @@ class MarketingController extends Controller
             ],
         ];
 
-        $renderedHtml = $tokenService->replaceTokens($version->sanitizedHtml(), $sampleData);
-        $renderedCss = $version->sanitizedCss();
+        $projectData = is_array($version->project_data) ? $version->project_data : [];
+        if (! empty($projectData['sample']) && is_array($projectData['sample'])) {
+            $sampleData = array_replace_recursive($sampleData, $projectData['sample']);
+        }
+
+        $bladeView = (($projectData['driver'] ?? null) === 'blade' && ! empty($projectData['view']) && view()->exists((string) $projectData['view']))
+            ? (string) $projectData['view']
+            : null;
+
+        $renderedHtml = $bladeView === null
+            ? $tokenService->replaceTokens($version->sanitizedHtml(), $sampleData)
+            : '';
+        $renderedCss = $bladeView === null ? $version->sanitizedCss() : '';
 
         return response()->view('marketing.demo', array_merge(
             $this->sharedNavigation(),
-            compact('template', 'renderedHtml', 'renderedCss', 'sampleData')
+            compact('template', 'bladeView', 'renderedHtml', 'renderedCss', 'sampleData')
         ));
     }
 

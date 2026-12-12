@@ -1,8 +1,17 @@
 <x-layouts.admin title="Daftar Template Undangan">
     <x-page-header
         title="Template Undangan"
-        subtitle="Buat, kelola, terbitkan, dan arsipkan template undangan digital."
-    />
+        subtitle="Kelola template pack Blade dan katalog tema undangan digital."
+    >
+        <x-slot:actions>
+            <form method="POST" action="{{ route('admin.templates.sync') }}">
+                @csrf
+                <x-button type="submit" variant="primary" size="sm">
+                    Sinkronkan Template Pack
+                </x-button>
+            </form>
+        </x-slot:actions>
+    </x-page-header>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
@@ -52,9 +61,11 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                    <x-button href="{{ route('admin.templates.builder', $template) }}" variant="primary" size="sm">
-                                        Builder
-                                    </x-button>
+                                    @if (config('templates.enable_builder'))
+                                        <x-button href="{{ route('admin.templates.builder', $template) }}" variant="primary" size="sm">
+                                            Builder
+                                        </x-button>
+                                    @endif
                                     <x-button href="{{ route('admin.templates.edit', $template) }}" variant="secondary" size="sm">
                                         Kelola
                                     </x-button>
@@ -82,7 +93,7 @@
                     <x-form.toggle label="Template Premium" name="is_premium" />
 
                     <x-button type="submit" variant="gradient" class="w-full justify-center">
-                        Buat &amp; Buka Builder
+                        {{ config('templates.enable_builder') ? 'Buat & Buka Builder' : 'Simpan Template' }}
                     </x-button>
                 </form>
             </x-card>

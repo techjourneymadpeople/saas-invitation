@@ -177,6 +177,20 @@
             class="flex-1 flex flex-col min-w-0 transition-all duration-300"
             :class="sidebarOpen ? 'lg:pl-72' : 'lg:pl-20'"
         >
+            @if (!empty($isImpersonatingTenant) && isset($currentTenant))
+                <div class="bg-amber-500 text-slate-950 px-4 sm:px-6 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2 z-40">
+                    <span>
+                        Mode Staf Platform — Anda sedang mengelola workspace <span class="underline">{{ $currentTenant->name }}</span>
+                    </span>
+                    <form method="POST" action="{{ route('app.impersonation.stop') }}">
+                        @csrf
+                        <button type="submit" class="px-3 py-1 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+                            Keluar Impersonasi
+                        </button>
+                    </form>
+                </div>
+            @endif
+
             <!-- Topbar -->
             <header class="h-16 sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3 min-w-0">

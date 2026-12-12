@@ -1,0 +1,16 @@
+{
+    "couple": {
+        "names": "Nadya & Fajar",
+        "photo": "/images/couple-demo.webp"
+    },
+    "event": {
+        "title": "Intimate Wedding",
+        "location": "Glasshouse Kemang, Jakarta"
+    },
+    "invitation": {
+        "greeting": "Dengan penuh sukacita kami mengundang Anda untuk merayakan momen spesial bersama kami."
+    },
+    "content": {
+        "closing_text": "Kehadiran dan doa Anda adalah hadiah terindah bagi kami."
+    }
+}

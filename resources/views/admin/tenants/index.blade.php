@@ -68,6 +68,12 @@
                                         {{ $tenant->orders_count }} order
                                     </td>
                                     <td class="px-4 py-3 text-right space-x-2">
+                                        @if ($tenant->status === \App\Enums\TenantStatus::Active)
+                                            <form method="POST" action="{{ route('admin.tenants.impersonate', $tenant) }}" class="inline">
+                                                @csrf
+                                                <x-button type="submit" variant="primary" size="sm">Masuk Workspace</x-button>
+                                            </form>
+                                        @endif
                                         <x-button href="{{ route('admin.tenants.show', $tenant) }}" variant="secondary" size="sm">Detail</x-button>
                                         <x-button href="{{ route('admin.tenants.edit', $tenant) }}" variant="ghost" size="sm">Ubah</x-button>
                                     </td>

@@ -28,6 +28,8 @@ class Invitation extends Model
         'slug',
         'content',
         'is_published',
+        'preview_token',
+        'preview_expires_at',
     ];
 
     /**
@@ -41,7 +43,28 @@ class Invitation extends Model
             'template_version_id' => 'integer',
             'content' => 'array',
             'is_published' => 'boolean',
+            'preview_expires_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Periksa apakah token preview valid dan belum kedaluwarsa.
+     */
+    public function hasValidPreviewToken(?string $token): bool
+    {
+        if (empty($token) || empty($this->preview_token)) {
+            return false;
+        }
+
+        if (! hash_equals((string) $this->preview_token, $token)) {
+            return false;
+        }
+
+        if ($this->preview_expires_at !== null && $this->preview_expires_at->isPast()) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

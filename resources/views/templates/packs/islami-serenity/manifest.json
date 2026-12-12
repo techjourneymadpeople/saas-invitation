@@ -1,0 +1,84 @@
+{
+    "schema_version": "1.0",
+    "slug": "islami-serenity",
+    "name": "Islami Serenity",
+    "category": "islami",
+    "is_premium": true,
+    "thumbnail": "/images/couple-demo.webp",
+    "version": 1,
+    "view": "templates.packs.islami-serenity.index",
+    "supports": [
+        "sessions",
+        "rsvp",
+        "wishes",
+        "gift_accounts",
+        "music",
+        "map",
+        "qr_ticket"
+    ],
+    "fields": [
+        {
+            "key": "couple.names",
+            "label": "Nama Mempelai / Sohibul Hajat",
+            "type": "text",
+            "required": true,
+            "default": "Aisyah & Yusuf"
+        },
+        {
+            "key": "couple.photo",
+            "label": "Foto / Ilustrasi Utama",
+            "type": "image",
+            "required": false,
+            "default": "/images/couple-demo.webp"
+        },
+        {
+            "key": "event.title",
+            "label": "Judul Acara",
+            "type": "text",
+            "required": true,
+            "default": "Walimatul Ursy"
+        },
+        {
+            "key": "event.starts_at",
+            "label": "Tanggal & Waktu Mulai",
+            "type": "datetime",
+            "required": false,
+            "default": ""
+        },
+        {
+            "key": "event.location",
+            "label": "Lokasi Acara",
+            "type": "text",
+            "required": false,
+            "default": "Masjid Agung & Aula Serenity, Bandung"
+        },
+        {
+            "key": "invitation.greeting",
+            "label": "Salam Pembuka",
+            "type": "textarea",
+            "required": false,
+            "default": "Assalamu'alaikum Warahmatullahi Wabarakatuh. Dengan memohon rahmat dan ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara kami."
+        },
+        {
+            "key": "content.quote_text",
+            "label": "Ayat / Doa",
+            "type": "textarea",
+            "required": false,
+            "default": "Maha Suci Allah yang telah menciptakan pasangan-pasangan semuanya, baik dari apa yang ditumbuhkan oleh bumi maupun dari diri mereka."
+        },
+        {
+            "key": "content.quote_source",
+            "label": "Sumber Ayat",
+            "type": "text",
+            "required": false,
+            "default": "QS. Yasin: 36"
+        },
+        {
+            "key": "content.closing_text",
+            "label": "Doa & Penutup",
+            "type": "textarea",
+            "required": false,
+            "default": "Wassalamu'alaikum Warahmatullahi Wabarakatuh. Jazakumullahu Khairan Katsiran."
+        }
+    ]
+}

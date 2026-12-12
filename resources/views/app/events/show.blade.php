@@ -117,6 +117,67 @@
                             </ul>
                         </div>
                     @endif
+
+                    @if ($invitation)
+                        <div class="pt-4 border-t border-slate-100 space-y-3" x-data="{ copiedPreview: false }">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">Tautan Preview Bertoken (Draft / Klien)</p>
+                                    <p class="text-[11px] text-slate-500">
+                                        Bagikan tautan pratinjau sebelum undangan dipublikasikan.
+                                    </p>
+                                </div>
+                                <form method="POST" action="{{ route('app.events.invitation.preview-token', $event) }}" class="flex items-center gap-2">
+                                    @csrf
+                                    <select name="expires_in_days" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 bg-white">
+                                        <option value="7">Berlaku 7 Hari</option>
+                                        <option value="30">Berlaku 30 Hari</option>
+                                        <option value="">Tanpa Batas Waktu</option>
+                                    </select>
+                                    <x-button type="submit" variant="primary" size="sm">
+                                        {{ $invitation->preview_token ? 'Reset Token' : 'Buat Link Preview' }}
+                                    </x-button>
+                                </form>
+                            </div>
+
+                            @if ($invitation->preview_token)
+                                @php
+                                    $previewUrl = route('public.invitation.preview', ['slug' => $invitation->slug, 'token' => $invitation->preview_token]);
+                                @endphp
+                                <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <a href="{{ $previewUrl }}" target="_blank" class="block truncate font-mono text-xs text-[#00B7FF] hover:underline">
+                                            {{ $previewUrl }}
+                                        </a>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">
+                                            @if ($invitation->preview_expires_at)
+                                                Berlaku hingga: {{ $invitation->preview_expires_at->format('d M Y H:i') }}
+                                            @else
+                                                Berlaku sampai token di-reset atau dicabut
+                                            @endif
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button
+                                            type="button"
+                                            @click="navigator.clipboard?.writeText(@js($previewUrl)); copiedPreview = true; setTimeout(() => copiedPreview = false, 2000)"
+                                            class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                        >
+                                            <span x-show="!copiedPreview">Salin Link</span>
+                                            <span x-show="copiedPreview" x-cloak class="text-emerald-600">Tersalin!</span>
+                                        </button>
+                                        <form method="POST" action="{{ route('app.events.invitation.preview-token.revoke', $event) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                                                Cabut
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </x-card>
 

@@ -185,6 +185,9 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::post('templates', [TemplateController::class, 'store'])
         ->middleware(['role_or_permission:super-admin|template-create'])
         ->name('admin.templates.store');
+    Route::post('templates/sync-packs', [TemplateController::class, 'syncPacks'])
+        ->middleware(['role_or_permission:super-admin|template-create'])
+        ->name('admin.templates.sync');
     Route::get('templates/{template}/edit', [TemplateController::class, 'edit'])
         ->middleware(['role_or_permission:super-admin|template-update'])
         ->name('admin.templates.edit');
@@ -283,7 +286,20 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::post('tenants/{tenant}/toggle-status', [TenantController::class, 'toggleStatus'])
         ->middleware(['role_or_permission:super-admin|admin'])
         ->name('admin.tenants.toggle-status');
+    Route::post('tenants/{tenant}/impersonate', [TenantController::class, 'impersonate'])
+        ->middleware(['role_or_permission:super-admin|tenants.impersonate'])
+        ->name('admin.tenants.impersonate');
 });
+
+Route::post('/app/impersonation/stop', [TenantController::class, 'stopImpersonation'])
+    ->middleware(['auth'])
+    ->name('app.impersonation.stop');
+
+// Halaman Pratinjau Bertoken (Draft maupun Terbit, tidak diindeks search engine)
+Route::get('/preview/{slug}', [PublicInvitationController::class, 'preview'])
+    ->where('slug', '[A-Za-z0-9\-_]+')
+    ->middleware('throttle:60,1')
+    ->name('public.invitation.preview');
 
 // Halaman Undangan Publik (harus berada di paling bawah agar tidak menimpa rute sistem/admin/app)
 Route::get('/{slug}', [PublicInvitationController::class, 'show'])

@@ -1,0 +1,18 @@
+{
+    "couple": {
+        "names": "Aisyah & Yusuf",
+        "photo": "/images/couple-demo.webp"
+    },
+    "event": {
+        "title": "Walimatul Ursy",
+        "location": "Masjid Agung & Aula Serenity, Bandung"
+    },
+    "invitation": {
+        "greeting": "Assalamu'alaikum Warahmatullahi Wabarakatuh. Dengan memohon rahmat dan ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara kami."
+    },
+    "content": {
+        "quote_text": "Maha Suci Allah yang telah menciptakan pasangan-pasangan semuanya, baik dari apa yang ditumbuhkan oleh bumi maupun dari diri mereka.",
+        "quote_source": "QS. Yasin: 36",
+        "closing_text": "Wassalamu'alaikum Warahmatullahi Wabarakatuh. Jazakumullahu Khairan Katsiran."
+    }
+}

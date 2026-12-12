@@ -15,6 +15,8 @@ class TemplateBuilderTest extends TestCase
 
     public function test_authorized_platform_staff_can_create_template_and_load_save_project_data(): void
     {
+        config(['templates.enable_builder' => true]);
+
         $editor = User::factory()->create();
         app(PermissionRegistrar::class)->setPermissionsTeamId(0);
         $editor->assignRole('editor');

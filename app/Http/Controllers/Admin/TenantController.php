@@ -124,4 +124,60 @@ class TenantController extends Controller
             "Status tenant '{$tenant->name}' diubah menjadi {$nextStatus->label()}."
         );
     }
+
+    public function impersonate(Request $request, Tenant $tenant): RedirectResponse
+    {
+        if ($tenant->status !== TenantStatus::Active) {
+            return back()->withErrors([
+                'impersonate' => 'Hanya workspace berstatus aktif yang dapat diakses.',
+            ]);
+        }
+
+        $staff = $request->user();
+
+        $request->session()->put([
+            'impersonator_id' => $staff->id,
+            'impersonated_tenant_id' => $tenant->id,
+        ]);
+
+        activity('impersonation')
+            ->causedBy($staff)
+            ->performedOn($tenant)
+            ->withProperties([
+                'tenant_id' => $tenant->id,
+                'impersonator_id' => $staff->id,
+                'action' => 'started',
+            ])
+            ->log("Staf platform {$staff->name} mulai mengakses workspace {$tenant->name}");
+
+        return redirect()
+            ->route('app.dashboard')
+            ->with('success', "Anda sedang mengakses workspace {$tenant->name} dalam mode staf platform.");
+    }
+
+    public function stopImpersonation(Request $request): RedirectResponse
+    {
+        $staff = $request->user();
+        $tenantId = $request->session()->pull('impersonated_tenant_id');
+        $impersonatorId = $request->session()->pull('impersonator_id');
+
+        if ($staff && $tenantId && (int) $impersonatorId === (int) $staff->id) {
+            $tenant = Tenant::find($tenantId);
+            if ($tenant) {
+                activity('impersonation')
+                    ->causedBy($staff)
+                    ->performedOn($tenant)
+                    ->withProperties([
+                        'tenant_id' => $tenant->id,
+                        'impersonator_id' => $staff->id,
+                        'action' => 'stopped',
+                    ])
+                    ->log("Staf platform {$staff->name} keluar dari workspace {$tenant->name}");
+            }
+        }
+
+        return redirect()
+            ->route('admin.tenants.index')
+            ->with('success', 'Mode impersonasi workspace telah diakhiri.');
+    }
 }

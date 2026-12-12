@@ -1,0 +1,22 @@
+{
+    "couple": {
+        "names": "Rina & Budi",
+        "photo": "/images/couple-demo.webp",
+        "bride_name": "Rina Kusuma, S.Kom",
+        "bride_parents": "Putri dari Bpk. Hendra & Ibu Sari",
+        "groom_name": "Budi Santoso, S.T.",
+        "groom_parents": "Putra dari Bpk. Ahmad & Ibu Dewi"
+    },
+    "event": {
+        "title": "The Wedding Celebration",
+        "location": "Gedung Nusantara, Jakarta"
+    },
+    "invitation": {
+        "greeting": "Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri hari bahagia kami."
+    },
+    "content": {
+        "quote_text": "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri.",
+        "quote_source": "QS. Ar-Rum: 21",
+        "closing_text": "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu."
+    }
+}

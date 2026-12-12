@@ -71,20 +71,53 @@ class AppServiceProvider extends ServiceProvider
 
             $isSuperAdmin = $user->hasRole('super-admin');
 
+            $isImpersonatingAllowed = false;
+            if (! $isSuperAdmin && $this->app->bound(TenantContext::class)) {
+                $tenantContext = $this->app->make(TenantContext::class);
+                if (
+                    $tenantContext->isImpersonating()
+                    && (int) session('impersonator_id') === (int) $user->id
+                    && ($user->hasRole('admin') || $user->hasPermissionTo('tenants.impersonate'))
+                ) {
+                    $impersonatedAbilities = [
+                        'tenant-manage',
+                        'event-access', 'event-create', 'event-update', 'event-delete',
+                        'invitation-access', 'invitation-create', 'invitation-update', 'invitation-publish', 'invitation-delete',
+                        'guest-access', 'guest-create', 'guest-update', 'guest-delete', 'guest-import', 'guest-export',
+                        'rsvp-access', 'wish-moderate',
+                        'checkin-access', 'checkin-scan',
+                        'media-access', 'media-create', 'media-delete',
+                    ];
+                    $isImpersonatingAllowed = in_array($ability, $impersonatedAbilities, true);
+                }
+            }
+
             if ($previousTeamId !== 0) {
                 $registrar->setPermissionsTeamId($previousTeamId);
                 $user->unsetRelation('roles')->unsetRelation('permissions');
             }
 
-            return $isSuperAdmin ? true : null;
+            return ($isSuperAdmin || $isImpersonatingAllowed) ? true : null;
         });
 
-        // Simpan tenant_id pada properties activity log saat konteks tenant aktif
+        // Simpan tenant_id dan impersonator_id (bila ada) pada properties activity log saat konteks tenant aktif
         Activity::saving(function (Activity $activity): void {
-            if ($this->app->bound(TenantContext::class) && ($tenantId = $this->app->make(TenantContext::class)->id()) !== null) {
+            if ($this->app->bound(TenantContext::class)) {
+                $tenantContext = $this->app->make(TenantContext::class);
                 $properties = $activity->properties?->toArray() ?? [];
-                if (! array_key_exists('tenant_id', $properties)) {
+                $changed = false;
+
+                if (($tenantId = $tenantContext->id()) !== null && ! array_key_exists('tenant_id', $properties)) {
                     $properties['tenant_id'] = $tenantId;
+                    $changed = true;
+                }
+
+                if ($tenantContext->isImpersonating() && session()->has('impersonator_id') && ! array_key_exists('impersonator_id', $properties)) {
+                    $properties['impersonator_id'] = (int) session('impersonator_id');
+                    $changed = true;
+                }
+
+                if ($changed) {
                     $activity->properties = collect($properties);
                 }
             }

@@ -34,6 +34,8 @@ Route::prefix('app')
         Route::put('events/{event}/invitation', [InvitationController::class, 'update'])->name('events.invitation.update');
         Route::post('events/{event}/invitation/publish', [InvitationController::class, 'publish'])->name('events.invitation.publish');
         Route::post('events/{event}/invitation/unpublish', [InvitationController::class, 'unpublish'])->name('events.invitation.unpublish');
+        Route::post('events/{event}/invitation/preview-token', [InvitationController::class, 'generatePreviewToken'])->name('events.invitation.preview-token');
+        Route::delete('events/{event}/invitation/preview-token', [InvitationController::class, 'revokePreviewToken'])->name('events.invitation.preview-token.revoke');
         Route::get('events/{event}/invitation/check-slug', [InvitationController::class, 'checkSlug'])->name('events.invitation.check-slug');
         Route::get('events/{event}/invitation/customize', [InvitationCustomizationController::class, 'edit'])->name('events.invitation.customize');
         Route::post('events/{event}/invitation/template', [InvitationCustomizationController::class, 'selectTemplate'])->name('events.invitation.template');

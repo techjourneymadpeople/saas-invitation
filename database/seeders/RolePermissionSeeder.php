@@ -103,6 +103,7 @@ class RolePermissionSeeder extends Seeder
             'template-update',
             'template-delete',
             'template-builder',
+            'tenants.impersonate',
 
             // 13. Permission Dasar Tenant (SaaS Undangan)
             'tenant-manage',
@@ -170,6 +171,7 @@ class RolePermissionSeeder extends Seeder
             'template-update',
             'template-delete',
             'template-builder',
+            'tenants.impersonate',
         ]);
 
         // Role Platform: Editor (hanya mengelola template undangan)

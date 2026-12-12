@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTemplateRequest;
 use App\Http\Requests\Admin\UpdateTemplateRequest;
 use App\Models\Template;
+use App\Services\TemplatePackSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -79,9 +80,24 @@ class TemplateController extends Controller
             return $template;
         });
 
+        $targetRoute = config('templates.enable_builder')
+            ? 'admin.templates.builder'
+            : 'admin.templates.edit';
+
         return redirect()
-            ->route('admin.templates.builder', $template)
+            ->route($targetRoute, $template)
             ->with('success', "Template '{$template->name}' berhasil dibuat.");
+    }
+
+    public function syncPacks(TemplatePackSyncService $syncService): RedirectResponse
+    {
+        Gate::authorize('create', Template::class);
+
+        $result = $syncService->sync();
+
+        return redirect()
+            ->route('admin.templates.index')
+            ->with('success', "Sinkronisasi selesai: {$result['synced']} template pack ({$result['created']} baru, {$result['updated']} diperbarui).");
     }
 
     public function edit(Template $template): View

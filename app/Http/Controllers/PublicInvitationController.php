@@ -73,6 +73,42 @@ class PublicInvitationController extends Controller
             }
         }
 
+        return $this->renderInvitationView($invitation, $guest, $renderer, false);
+    }
+
+    public function preview(Request $request, string $slug, InvitationRenderer $renderer): Response
+    {
+        $invitation = Invitation::withoutGlobalScopes()
+            ->with(['event'])
+            ->where('slug', $slug)
+            ->first();
+
+        $token = trim((string) $request->query('token', ''));
+
+        if (! $invitation || ! $invitation->event || ! $invitation->hasValidPreviewToken($token)) {
+            return $this->applySecurityHeaders(
+                response()->view('public.unavailable', [
+                    'reason' => 'not_found',
+                    'title' => 'Tautan Pratinjau Tidak Valid',
+                    'message' => 'Tautan pratinjau tidak ditemukan, sudah dicabut, atau telah kedaluwarsa.',
+                    'eventName' => $invitation?->event?->name,
+                ], 404)
+            );
+        }
+
+        $response = $this->renderInvitationView($invitation, null, $renderer, true);
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+        return $response;
+    }
+
+    protected function renderInvitationView(
+        Invitation $invitation,
+        ?Guest $guest,
+        InvitationRenderer $renderer,
+        bool $isPreviewMode = false,
+    ): Response {
+        $event = $invitation->event;
         $rendered = $renderer->render($invitation, $guest);
         $tokenData = $rendered['token_data'];
 
@@ -91,6 +127,7 @@ class PublicInvitationController extends Controller
             'event' => $event,
             'guest' => $guest,
             'sessions' => $rendered['sessions'],
+            'bladeView' => $rendered['blade_view'] ?? null,
             'renderedHtml' => $rendered['html'],
             'renderedCss' => $rendered['css'],
             'tokenData' => $tokenData,
@@ -100,6 +137,7 @@ class PublicInvitationController extends Controller
             'ogTitle' => $ogTitle,
             'ogDescription' => $ogDescription,
             'ogImage' => $ogImage,
+            'isPreviewMode' => $isPreviewMode,
         ]);
 
         return $this->applySecurityHeaders($response);

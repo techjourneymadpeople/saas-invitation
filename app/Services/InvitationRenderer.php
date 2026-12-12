@@ -87,10 +87,18 @@ class InvitationRenderer
 
         $rawHtml = $version ? $version->sanitizedHtml() : '';
         $rawCss = $version ? $version->sanitizedCss() : '';
+        $projectData = is_array($version?->project_data) ? $version->project_data : [];
+        $bladeView = (($projectData['driver'] ?? null) === 'blade' && ! empty($projectData['view']) && view()->exists((string) $projectData['view']))
+            ? (string) $projectData['view']
+            : null;
 
-        $compiledHtml = $this->tokenService->replaceTokens($rawHtml, $tokenData);
+        $compiledHtml = $bladeView === null
+            ? $this->tokenService->replaceTokens($rawHtml, $tokenData)
+            : '';
         // Replace placeholder mentah agar tidak ter-double-escape nanti
-        $compiledHtml = str_replace(e(self::GUEST_NAME_PLACEHOLDER), self::GUEST_NAME_PLACEHOLDER, $compiledHtml);
+        if ($compiledHtml !== '') {
+            $compiledHtml = str_replace(e(self::GUEST_NAME_PLACEHOLDER), self::GUEST_NAME_PLACEHOLDER, $compiledHtml);
+        }
 
         $approvedWishes = $event
             ? Wish::withoutGlobalScopes()
@@ -129,8 +137,10 @@ class InvitationRenderer
             : [];
 
         return [
+            'driver' => $bladeView !== null ? 'blade' : 'html',
+            'blade_view' => $bladeView,
             'html' => $compiledHtml,
-            'css' => $rawCss,
+            'css' => $bladeView !== null ? '' : $rawCss,
             'token_data' => $tokenData,
             'music' => $content['music'] ?? null,
             'sessions' => $event ? $event->sessions : collect(),
