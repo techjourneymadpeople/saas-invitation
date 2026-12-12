@@ -94,6 +94,8 @@ class TemplatePackSyncTest extends TestCase
     {
         app(TemplatePackSyncService::class)->sync();
 
+        $template = Template::where('slug', 'classic-gold')->firstOrFail();
+
         $admin = User::factory()->create();
         $admin->assignRole('super-admin');
 
@@ -102,5 +104,14 @@ class TemplatePackSyncTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Sinkronkan Template Pack')
             ->assertDontSee('>Builder<', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.templates.edit', $template))
+            ->assertStatus(200)
+            ->assertDontSee('Buka Builder');
+
+        $this->actingAs($admin)
+            ->get(route('admin.templates.builder', $template))
+            ->assertStatus(404);
     }
 }

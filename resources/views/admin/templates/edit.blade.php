@@ -5,9 +5,11 @@
     >
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
-                <x-button href="{{ route('admin.templates.builder', $template) }}" variant="primary" size="sm">
-                    Buka Builder
-                </x-button>
+                @if (config('templates.enable_builder'))
+                    <x-button href="{{ route('admin.templates.builder', $template) }}" variant="primary" size="sm">
+                        Buka Builder
+                    </x-button>
+                @endif
                 <form method="POST" action="{{ route('admin.templates.publish', $template) }}">
                     @csrf
                     <x-button type="submit" variant="success" size="sm">

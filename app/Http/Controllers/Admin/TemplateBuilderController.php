@@ -23,6 +23,7 @@ class TemplateBuilderController extends Controller
     public function show(Template $template): View
     {
         Gate::authorize('builder', $template);
+        abort_unless(config('templates.enable_builder'), 404);
 
         $version = $template->latestVersion()->first();
 
