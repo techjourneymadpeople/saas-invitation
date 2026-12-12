@@ -1,5 +1,6 @@
 @props([
     'title' => 'Autentikasi',
+    'maxWidth' => 'max-w-md',
 ])
 
 @php
@@ -17,7 +18,7 @@
     <x-head-meta :title="$title" />
 </head>
 <body
-    class="min-h-screen lg:h-screen lg:overflow-hidden antialiased text-slate-800 bg-gradient-to-b from-slate-50 via-white to-slate-100/80 relative overflow-x-hidden flex flex-col justify-between"
+    class="min-h-screen antialiased text-slate-800 bg-gradient-to-b from-slate-50 via-white to-slate-100/80 relative overflow-x-hidden flex flex-col justify-between"
     @if($hasBgImage)
         style="background: linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.7)), url('{{ $branding->auth_background_image }}') center/cover no-repeat fixed;"
     @endif
@@ -55,7 +56,7 @@
     </header>
 
     <!-- Main Container -->
-    <main class="relative z-10 w-full max-w-md mx-auto px-4 py-4 sm:p-6 my-auto flex flex-col justify-center grow">
+    <main class="relative z-10 w-full {{ $maxWidth }} mx-auto px-4 py-4 sm:p-6 my-auto flex flex-col justify-center grow">
         {{ $slot }}
     </main>
 

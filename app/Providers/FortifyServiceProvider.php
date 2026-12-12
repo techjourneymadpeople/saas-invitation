@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Models\Template;
 use App\Settings\SystemSettings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $redirectResponse = new class implements LoginResponse, RegisterResponse
+        $this->app->instance(RegisterResponse::class, new class implements RegisterResponse
         {
             public function toResponse($request)
             {
@@ -34,12 +35,26 @@ class FortifyServiceProvider extends ServiceProvider
                     return redirect()->route('app.events.create');
                 }
 
-                return redirect()->intended(config('fortify.home', '/app/dashboard'));
+                return redirect()->intended(route('app.dashboard'));
             }
-        };
+        });
 
-        $this->app->instance(RegisterResponse::class, $redirectResponse);
-        $this->app->instance(LoginResponse::class, $redirectResponse);
+        $this->app->instance(LoginResponse::class, new class implements LoginResponse
+        {
+            public function toResponse($request)
+            {
+                if ($request->session()->has('selected_template_id')) {
+                    return redirect()->route('app.events.create');
+                }
+
+                $user = $request->user();
+                $defaultHome = ($user && $user->hasAnyRole(['super-admin', 'admin', 'editor']))
+                    ? config('fortify.home', '/admin/dashboard')
+                    : route('app.dashboard');
+
+                return redirect()->intended($defaultHome);
+            }
+        });
     }
 
     /**
@@ -66,7 +81,18 @@ class FortifyServiceProvider extends ServiceProvider
                 }
             }
 
-            return view('auth.register');
+            $selectedTemplate = null;
+            if (session()->has('selected_template_id')) {
+                try {
+                    $selectedTemplate = Template::query()->find(session('selected_template_id'));
+                } catch (\Throwable $e) {
+                    $selectedTemplate = null;
+                }
+            }
+
+            return view('auth.register', [
+                'selectedTemplate' => $selectedTemplate,
+            ]);
         });
         Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
         Fortify::resetPasswordView(fn ($request) => view('auth.reset-password', ['request' => $request]));

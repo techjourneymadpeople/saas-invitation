@@ -133,6 +133,7 @@ class MarketingAndPromoTest extends TestCase
             'phone' => '081234567891',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'terms' => '1',
         ]);
         $registerResponse->assertRedirect(route('app.events.create'));
 

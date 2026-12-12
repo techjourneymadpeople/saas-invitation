@@ -54,6 +54,12 @@ class CreateNewUser implements CreatesNewUsers
             ],
             'phone' => ['required', 'string', 'max:25'],
             'password' => $this->passwordRules(),
+            'tenant_type' => ['nullable', Rule::enum(TenantType::class)],
+            'workspace_name' => ['nullable', 'string', 'max:255'],
+            'preferred_event_type' => ['nullable', 'string', 'max:50'],
+            'terms' => ['accepted'],
+        ], [
+            'terms.accepted' => 'Anda harus menyetujui Syarat & Ketentuan serta Kebijakan Privasi.',
         ])->validate();
 
         return DB::transaction(function () use ($input): User {
@@ -64,11 +70,24 @@ class CreateNewUser implements CreatesNewUsers
                 'password' => Hash::make($input['password']),
             ]);
 
+            $workspaceName = filled($input['workspace_name'] ?? null)
+                ? trim((string) $input['workspace_name'])
+                : $input['name'];
+
+            $tenantType = filled($input['tenant_type'] ?? null)
+                ? TenantType::from((string) $input['tenant_type'])
+                : TenantType::Personal;
+
+            $branding = filled($input['preferred_event_type'] ?? null)
+                ? ['onboarding_event_type' => trim((string) $input['preferred_event_type'])]
+                : null;
+
             $tenant = Tenant::create([
-                'name' => $input['name'],
-                'slug' => $this->generateUniqueSlug($input['name']),
-                'type' => TenantType::Personal,
+                'name' => $workspaceName,
+                'slug' => $this->generateUniqueSlug($workspaceName),
+                'type' => $tenantType,
                 'owner_id' => $user->id,
+                'branding' => $branding,
                 'status' => TenantStatus::Active,
             ]);
 

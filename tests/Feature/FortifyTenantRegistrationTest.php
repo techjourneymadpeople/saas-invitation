@@ -23,12 +23,16 @@ class FortifyTenantRegistrationTest extends TestCase
         $system->save();
     }
 
-    public function test_register_page_displays_phone_field(): void
+    public function test_register_page_displays_onboarding_fields(): void
     {
         $response = $this->get('/register');
 
         $response->assertStatus(200);
         $response->assertSee('name="phone"', false);
+        $response->assertSee('name="tenant_type"', false);
+        $response->assertSee('name="workspace_name"', false);
+        $response->assertSee('name="preferred_event_type"', false);
+        $response->assertSee('name="terms"', false);
     }
 
     public function test_registration_creates_user_personal_tenant_pivot_and_tenant_owner_role(): void
@@ -39,6 +43,7 @@ class FortifyTenantRegistrationTest extends TestCase
             'phone' => '081234567890',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'terms' => '1',
         ]);
 
         $response->assertRedirect();
@@ -80,6 +85,7 @@ class FortifyTenantRegistrationTest extends TestCase
             'phone' => '081111111111',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'terms' => '1',
         ])->assertRedirect();
 
         $this->app['auth']->logout();
@@ -90,6 +96,7 @@ class FortifyTenantRegistrationTest extends TestCase
             'phone' => '082222222222',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'terms' => '1',
         ])->assertRedirect();
 
         $tenant1 = User::where('email', 'budi1@example.com')->first()->currentTenant;
@@ -107,10 +114,22 @@ class FortifyTenantRegistrationTest extends TestCase
             'email' => 'nophone@example.com',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'terms' => '1',
         ]);
 
         $missingPhone->assertSessionHasErrors(['phone']);
         $this->assertDatabaseMissing('users', ['email' => 'nophone@example.com']);
+
+        $missingTerms = $this->post('/register', [
+            'name' => 'Tanpa Syarat',
+            'email' => 'noterms@example.com',
+            'phone' => '081234567890',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+
+        $missingTerms->assertSessionHasErrors(['terms']);
+        $this->assertDatabaseMissing('users', ['email' => 'noterms@example.com']);
 
         $system = app(SystemSettings::class);
         $system->allow_registration = false;
@@ -122,10 +141,43 @@ class FortifyTenantRegistrationTest extends TestCase
             'phone' => '081234567890',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
+            'terms' => '1',
         ]);
 
         $closed->assertSessionHasErrors(['email']);
         $this->assertDatabaseMissing('users', ['email' => 'closed@example.com']);
+    }
+
+    public function test_onboarding_registration_supports_workspace_type_name_and_dashboard_checklist(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Sinta Dewi',
+            'email' => 'sinta@example.com',
+            'phone' => '081299988877',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'tenant_type' => TenantType::Wo->value,
+            'workspace_name' => 'Aura Wedding Organizer',
+            'preferred_event_type' => 'Pernikahan',
+            'terms' => '1',
+        ]);
+
+        $response->assertRedirect('/app/dashboard');
+
+        $user = User::where('email', 'sinta@example.com')->firstOrFail();
+        $tenant = $user->currentTenant;
+
+        $this->assertSame('Aura Wedding Organizer', $tenant->name);
+        $this->assertSame('aura-wedding-organizer', $tenant->slug);
+        $this->assertSame(TenantType::Wo, $tenant->type);
+        $this->assertSame('Pernikahan', $tenant->branding['onboarding_event_type'] ?? null);
+
+        $this->actingAs($user)
+            ->get('/app/dashboard')
+            ->assertStatus(200)
+            ->assertSee('Panduan Memulai (0/4)')
+            ->assertSee('Aura Wedding Organizer')
+            ->assertSee('Pernikahan');
     }
 
     public function test_two_factor_authentication_and_login_rate_limiter_remain_active(): void
