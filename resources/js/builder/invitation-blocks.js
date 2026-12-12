@@ -444,4 +444,126 @@ export function registerInvitationBlocks(editor) {
         category: 'Blok Dinamis',
         content: { type: 'invite-music' },
     });
+
+    // 10. Tiket QR Check-In (Blok Dinamis)
+    domc.addType('invite-qr-ticket', {
+        isComponent: (el) => el.getAttribute?.('data-block') === 'qr-ticket',
+        model: {
+            defaults: {
+                tagName: 'section',
+                droppable: false,
+                attributes: {
+                    'data-block': 'qr-ticket',
+                    'data-title': 'Tiket QR Check-In',
+                    'data-subtitle': 'Tunjukkan QR ini kepada petugas saat registrasi di lokasi acara.',
+                },
+                style: {
+                    ...flowBaseStyle,
+                    'align-items': 'center',
+                    'text-align': 'center',
+                    'background-color': '#ffffff',
+                },
+                components: `
+                    <div style="padding:18px;border:1px solid #e2e8f0;border-radius:16px;background:#f8fafc;max-width:300px;width:100%;">
+                        <p style="margin:0 0 6px;font-weight:700;font-size:14px;color:#0f172a;">[Blok Dinamis: Tiket QR Check-In]</p>
+                        <div style="width:96px;height:96px;margin:10px auto;border:2px dashed #94a3b8;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;background:#ffffff;">QR Tamu</div>
+                        <p style="margin:0;font-size:11px;color:#64748b;">Otomatis tampil untuk tamu dengan tautan personal (?to=kode).</p>
+                    </div>
+                `,
+                traits: [
+                    { type: 'text', name: 'data-title', label: 'Judul Tiket QR' },
+                    { type: 'text', name: 'data-subtitle', label: 'Keterangan Tiket' },
+                ],
+            },
+        },
+    });
+
+    bm.add('invite-qr-ticket-block', {
+        label: 'Tiket QR Check-In',
+        category: 'Blok Dinamis',
+        content: { type: 'invite-qr-ticket' },
+    });
+
+    // 11. Profil Mempelai / Tuan Rumah
+    bm.add('invite-couple-profile', {
+        label: 'Profil Mempelai',
+        category: 'Konten Undangan',
+        content: `
+            <section style="display:flex;flex-direction:column;gap:16px;padding:24px 16px;width:100%;box-sizing:border-box;text-align:center;">
+                <h2 style="margin:0;font-size:20px;font-weight:700;color:#0f172a;">Mempelai</h2>
+                <div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;">
+                    <article style="flex:1 1 150px;padding:16px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;box-sizing:border-box;">
+                        <img src="https://placehold.co/240x240?text=Mempelai+Wanita" alt="Mempelai Wanita" style="width:88px;height:88px;border-radius:9999px;object-fit:cover;margin:0 auto 10px;display:block;" />
+                        <h3 style="margin:0;font-size:16px;font-weight:700;color:#0f172a;">{{couple.bride_name}}</h3>
+                        <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#64748b;">{{couple.bride_parents}}</p>
+                        <p style="margin:6px 0 0;font-size:11px;font-weight:600;color:#0284c7;">{{couple.bride_instagram}}</p>
+                    </article>
+                    <article style="flex:1 1 150px;padding:16px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;box-sizing:border-box;">
+                        <img src="https://placehold.co/240x240?text=Mempelai+Pria" alt="Mempelai Pria" style="width:88px;height:88px;border-radius:9999px;object-fit:cover;margin:0 auto 10px;display:block;" />
+                        <h3 style="margin:0;font-size:16px;font-weight:700;color:#0f172a;">{{couple.groom_name}}</h3>
+                        <p style="margin:6px 0 0;font-size:12px;line-height:1.5;color:#64748b;">{{couple.groom_parents}}</p>
+                        <p style="margin:6px 0 0;font-size:11px;font-weight:600;color:#0284c7;">{{couple.groom_instagram}}</p>
+                    </article>
+                </div>
+            </section>
+        `,
+    });
+
+    // 12. Ayat Suci / Doa Pembuka
+    bm.add('invite-quote-doa', {
+        label: 'Ayat / Doa Pembuka',
+        category: 'Konten Undangan',
+        content: `
+            <section style="padding:24px 16px;width:100%;box-sizing:border-box;">
+                <blockquote style="margin:0;padding:20px;border:1px solid #e2e8f0;border-radius:16px;background:#f8fafc;text-align:center;">
+                    <p style="margin:0;font-size:13px;line-height:1.8;font-style:italic;color:#334155;">"{{content.quote_text}}"</p>
+                    <footer style="margin-top:10px;font-size:12px;font-weight:700;color:#0f172a;">— {{content.quote_source}}</footer>
+                </blockquote>
+            </section>
+        `,
+    });
+
+    // 13. Kisah Cinta / Timeline
+    bm.add('invite-love-story', {
+        label: 'Kisah Cinta / Timeline',
+        category: 'Konten Undangan',
+        content: `
+            <section style="display:flex;flex-direction:column;gap:12px;padding:24px 16px;width:100%;box-sizing:border-box;">
+                <h2 style="margin:0;font-size:20px;font-weight:700;text-align:center;color:#0f172a;">Kisah Kami</h2>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <article style="padding:14px;border-left:3px solid #0284c7;background:#ffffff;border-radius:0 12px 12px 0;border-top:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;">
+                        <span style="font-size:11px;font-weight:700;color:#0284c7;">{{story.step_1_date}}</span>
+                        <h3 style="margin:2px 0 4px;font-size:14px;font-weight:700;color:#0f172a;">{{story.step_1_title}}</h3>
+                        <p style="margin:0;font-size:12px;line-height:1.6;color:#475569;">{{story.step_1_text}}</p>
+                    </article>
+                    <article style="padding:14px;border-left:3px solid #0284c7;background:#ffffff;border-radius:0 12px 12px 0;border-top:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;">
+                        <span style="font-size:11px;font-weight:700;color:#0284c7;">{{story.step_2_date}}</span>
+                        <h3 style="margin:2px 0 4px;font-size:14px;font-weight:700;color:#0f172a;">{{story.step_2_title}}</h3>
+                        <p style="margin:0;font-size:12px;line-height:1.6;color:#475569;">{{story.step_2_text}}</p>
+                    </article>
+                    <article style="padding:14px;border-left:3px solid #0284c7;background:#ffffff;border-radius:0 12px 12px 0;border-top:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;">
+                        <span style="font-size:11px;font-weight:700;color:#0284c7;">{{story.step_3_date}}</span>
+                        <h3 style="margin:2px 0 4px;font-size:14px;font-weight:700;color:#0f172a;">{{story.step_3_title}}</h3>
+                        <p style="margin:0;font-size:12px;line-height:1.6;color:#475569;">{{story.step_3_text}}</p>
+                    </article>
+                </div>
+            </section>
+        `,
+    });
+
+    // 14. Turut Mengundang & Penutup
+    bm.add('invite-closing-footer', {
+        label: 'Penutup & Turut Mengundang',
+        category: 'Konten Undangan',
+        content: `
+            <footer style="display:flex;flex-direction:column;gap:10px;padding:28px 16px;text-align:center;background:#0f172a;color:#ffffff;border-radius:16px 16px 0 0;box-sizing:border-box;">
+                <p style="margin:0;font-size:13px;line-height:1.7;color:#cbd5e1;">{{content.closing_text}}</p>
+                <h3 style="margin:4px 0 0;font-size:20px;font-weight:700;color:#ffffff;">{{couple.names}}</h3>
+                <div style="margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
+                    <p style="margin:0;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#94a3b8;">Turut Mengundang</p>
+                    <p style="margin:4px 0 0;font-size:12px;color:#e2e8f0;">{{content.turut_mengundang}}</p>
+                </div>
+            </footer>
+        `,
+    });
 }
