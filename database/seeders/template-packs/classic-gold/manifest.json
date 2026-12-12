@@ -1,0 +1,25 @@
+{
+    "schema_version": "1.0",
+    "slug": "classic-gold",
+    "name": "Klasik Emas Nusantara",
+    "category": "wedding",
+    "is_premium": false,
+    "thumbnail": "/images/couple-demo.webp",
+    "version": 1,
+    "supports": ["countdown", "sessions", "map", "rsvp", "wishes", "gift", "qr_ticket", "music"],
+    "fields": [
+        { "key": "couple.names", "label": "Nama Panggilan Mempelai", "type": "text", "required": true, "default": "Rina & Budi" },
+        { "key": "couple.photo", "label": "Foto Utama Mempelai", "type": "image", "required": false, "default": "/images/couple-demo.webp" },
+        { "key": "couple.bride_name", "label": "Nama Lengkap Mempelai Wanita", "type": "text", "required": false, "default": "Rina Kusuma, S.Kom" },
+        { "key": "couple.bride_parents", "label": "Orang Tua Mempelai Wanita", "type": "text", "required": false, "default": "Putri dari Bpk. Hendra & Ibu Sari" },
+        { "key": "couple.groom_name", "label": "Nama Lengkap Mempelai Pria", "type": "text", "required": false, "default": "Budi Santoso, S.T." },
+        { "key": "couple.groom_parents", "label": "Orang Tua Mempelai Pria", "type": "text", "required": false, "default": "Putra dari Bpk. Ahmad & Ibu Dewi" },
+        { "key": "event.title", "label": "Judul Acara", "type": "text", "required": true, "default": "The Wedding Celebration" },
+        { "key": "event.starts_at", "label": "Tanggal & Waktu Mulai", "type": "datetime", "required": false, "default": "" },
+        { "key": "event.location", "label": "Lokasi Utama", "type": "text", "required": false, "default": "Gedung Nusantara, Jakarta" },
+        { "key": "invitation.greeting", "label": "Kalimat Pembuka Undangan", "type": "textarea", "required": false, "default": "Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri hari bahagia kami." },
+        { "key": "content.quote_text", "label": "Kutipan / Doa", "type": "textarea", "required": false, "default": "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri." },
+        { "key": "content.quote_source", "label": "Sumber Kutipan", "type": "text", "required": false, "default": "QS. Ar-Rum: 21" },
+        { "key": "content.closing_text", "label": "Ucapan Penutup", "type": "textarea", "required": false, "default": "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu." }
+    ]
+}

@@ -16,7 +16,7 @@ class PublicInvitationController extends Controller
     {
         // Rute publik mencari undangan berdasarkan slug unik global lintas tenant
         $invitation = Invitation::withoutGlobalScopes()
-            ->with(['event'])
+            ->with(['event' => fn ($q) => $q->withoutGlobalScopes()])
             ->where('slug', $slug)
             ->first();
 
@@ -79,7 +79,7 @@ class PublicInvitationController extends Controller
     public function preview(Request $request, string $slug, InvitationRenderer $renderer): Response
     {
         $invitation = Invitation::withoutGlobalScopes()
-            ->with(['event'])
+            ->with(['event' => fn ($q) => $q->withoutGlobalScopes()])
             ->where('slug', $slug)
             ->first();
 
@@ -127,7 +127,10 @@ class PublicInvitationController extends Controller
             'event' => $event,
             'guest' => $guest,
             'sessions' => $rendered['sessions'],
-            'bladeView' => $rendered['blade_view'] ?? null,
+            'driver' => $rendered['driver'] ?? 'html',
+            'packCssUrls' => $rendered['pack_css_urls'] ?? [],
+            'packJsUrls' => $rendered['pack_js_urls'] ?? [],
+            'packJsonData' => $rendered['json_data'] ?? '{}',
             'renderedHtml' => $rendered['html'],
             'renderedCss' => $rendered['css'],
             'tokenData' => $tokenData,
@@ -140,14 +143,15 @@ class PublicInvitationController extends Controller
             'isPreviewMode' => $isPreviewMode,
         ]);
 
-        return $this->applySecurityHeaders($response);
+        return $this->applySecurityHeaders($response, $rendered['public_prefix'] ?? null);
     }
 
-    protected function applySecurityHeaders(Response $response): Response
+    protected function applySecurityHeaders(Response $response, ?string $packPrefix = null): Response
     {
+        $packJsSource = $packPrefix ? ' '.rtrim($packPrefix, '/').'/js/' : '';
         $csp = implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'{$packJsSource}",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com data:",
             "img-src 'self' https: data: blob:",

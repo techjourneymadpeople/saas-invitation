@@ -3,19 +3,18 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Visual Builder Feature Flag
+    | Direktori Sumber Template Pack Contoh (HTML/CSS/JS)
     |--------------------------------------------------------------------------
-    |
-    | GrapesJS disembunyikan sementara dari alur admin ketika bernilai false.
-    | Template dikelola melalui Blade Template Pack berbasis manifest.json.
-    |
     */
-    'enable_builder' => (bool) env('TEMPLATES_ENABLE_BUILDER', false),
+    'packs_path' => database_path('seeders/template-packs'),
 
     /*
     |--------------------------------------------------------------------------
-    | Direktori Template Pack
+    | Direktori Ekstraksi Pack & Batas Upload ZIP
     |--------------------------------------------------------------------------
     */
-    'packs_path' => resource_path('views/templates/packs'),
+    'storage_dir' => 'template-packs',
+    'max_zip_kb' => 15360, // 15 MB
+    'max_extracted_bytes' => 31457280, // 30 MB
+    'max_entries' => 250,
 ];

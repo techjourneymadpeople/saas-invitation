@@ -6,6 +6,7 @@ use App\Enums\TemplateStatus;
 use App\Models\MediaFile;
 use App\Models\Template;
 use App\Models\User;
+use App\Services\MediaService;
 use App\Services\TemplateTokenService;
 use App\Support\TenantContext;
 use Illuminate\Http\UploadedFile;
@@ -43,15 +44,9 @@ class TemplateTokenAndAssetTest extends TestCase
             </section>
         ';
 
-        $response = $this->actingAs($admin)->postJson(route('admin.templates.builder.save', $template), [
-            'data' => ['pages' => [['component' => $html]]],
-            'html' => $html,
-            'css' => '',
-        ]);
-
-        $response->assertStatus(200);
-
-        $fields = collect($version->fresh()->fields)->keyBy('key');
+        $tokenService = app(TemplateTokenService::class);
+        $extracted = $tokenService->extractFields($html);
+        $fields = collect($extracted)->keyBy('key');
 
         $this->assertCount(7, $fields);
         $this->assertSame('text', $fields['couple.names']['type']);
@@ -82,11 +77,10 @@ class TemplateTokenAndAssetTest extends TestCase
         $this->assertStringContainsString('<p></p>', $rendered);
     }
 
-    public function test_asset_manager_uploads_webp_platform_assets_with_null_tenant_id_and_excludes_tenant_media(): void
+    public function test_media_service_stores_webp_platform_assets_with_null_tenant_id(): void
     {
         Storage::fake('public');
 
-        // Buat media milik tenant (tidak boleh muncul di Asset Manager platform)
         ['user' => $tenantUser, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($tenantUser, $tenant);
         MediaFile::create([
@@ -102,36 +96,23 @@ class TemplateTokenAndAssetTest extends TestCase
             'usage' => 'invitation',
         ]);
 
-        // Tenant user ditolak akses ke endpoint Asset Manager platform (403)
-        $this->actingAs($tenantUser)->getJson(route('admin.templates.assets.index'))->assertStatus(403);
-
-        // Bersihkan konteks tenant sebelum bertindak sebagai admin platform
         app(TenantContext::class)->clear();
         app(PermissionRegistrar::class)->setPermissionsTeamId(0);
 
-        // Admin platform mengunggah aset template
-        $admin = User::factory()->create();
-        $admin->assignRole('super-admin');
+        $mediaService = app(MediaService::class);
+        $platformMedia = $mediaService->processAndStore(
+            UploadedFile::fake()->image('ornamen-emas.png', 400, 400),
+            null,
+            'Ornamen Emas',
+            'platform_template'
+        );
 
-        $uploadResponse = $this->actingAs($admin)->postJson(route('admin.templates.assets.upload'), [
-            'files' => [UploadedFile::fake()->image('ornamen-emas.png', 400, 400)],
-        ]);
-
-        $uploadResponse->assertStatus(201);
-        $uploadResponse->assertJsonCount(1, 'data');
-        $uploadResponse->assertJsonPath('data.0.type', 'image');
-
-        $platformMedia = MediaFile::withoutGlobalScopes()->where('name', 'Ornamen Emas')->first();
         $this->assertNotNull($platformMedia);
         $this->assertNull($platformMedia->tenant_id);
         $this->assertSame('image/webp', $platformMedia->mime_type);
         $this->assertSame('platform_template', $platformMedia->usage);
 
-        // Daftar aset platform hanya memuat aset dengan tenant_id = null
-        $listResponse = $this->actingAs($admin)->getJson(route('admin.templates.assets.index'));
-        $listResponse->assertStatus(200);
-        $names = collect($listResponse->json('data'))->pluck('name')->all();
-        $this->assertContains('Ornamen Emas', $names);
-        $this->assertNotContains('Aset Rahasia Tenant', $names);
+        $this->assertDatabaseHas('media_files', ['alt_text' => 'Ornamen Emas', 'tenant_id' => null]);
+        $this->assertDatabaseHas('media_files', ['name' => 'Aset Rahasia Tenant', 'tenant_id' => $tenant->id]);
     }
 }

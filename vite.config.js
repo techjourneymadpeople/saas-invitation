@@ -10,7 +10,6 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/public-invitation.js',
                 'resources/js/checkin-scanner.js',
-                'resources/js/template-builder.js',
             ],
             refresh: true,
         }),

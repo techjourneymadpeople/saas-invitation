@@ -1,0 +1,52 @@
+<div class="pack-classic-gold">
+    <section class="cg-cover">
+        <div class="cg-cover-card">
+            <p class="cg-eyebrow">{{event.title}}</p>
+            <img src="{{couple.photo}}" alt="{{couple.names}}" class="cg-avatar" loading="lazy">
+            <h1 class="cg-title">{{couple.names}}</h1>
+            <p class="cg-meta">{{event.location}}</p>
+            <div class="cg-guest-box">
+                <p class="cg-guest-label">Kepada Yth.</p>
+                <p class="cg-guest-name">{{guest.name}}</p>
+            </div>
+            <a href="#cg-content" class="cg-btn-open">Buka Undangan</a>
+        </div>
+    </section>
+
+    <div id="cg-content" class="cg-body">
+        <section class="cg-section cg-center">
+            <p class="cg-text">{{invitation.greeting}}</p>
+            <blockquote class="cg-quote">
+                <p>"{{content.quote_text}}"</p>
+                <footer>— {{content.quote_source}}</footer>
+            </blockquote>
+        </section>
+
+        <section class="cg-section cg-couple-grid">
+            <article class="cg-person-card">
+                <span class="cg-role">Mempelai Wanita</span>
+                <h2>{{couple.bride_name}}</h2>
+                <p>{{couple.bride_parents}}</p>
+            </article>
+            <article class="cg-person-card">
+                <span class="cg-role">Mempelai Pria</span>
+                <h2>{{couple.groom_name}}</h2>
+                <p>{{couple.groom_parents}}</p>
+            </article>
+        </section>
+
+        <div data-block="countdown" data-target="{{event.starts_at}}"></div>
+        <div data-block="sessions"></div>
+        <div data-block="map"></div>
+        <div data-block="rsvp"></div>
+        <div data-block="wishes"></div>
+        <div data-block="gift"></div>
+        <div data-block="qr_ticket"></div>
+        <div data-block="music"></div>
+
+        <footer class="cg-footer">
+            <p>{{content.closing_text}}</p>
+            <h3>{{couple.names}}</h3>
+        </footer>
+    </div>
+</div>

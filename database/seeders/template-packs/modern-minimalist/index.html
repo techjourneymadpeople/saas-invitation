@@ -1,0 +1,35 @@
+<div class="pack-modern-minimal">
+    <section class="mm-cover">
+        <span class="mm-badge">{{event.title}}</span>
+        <h1 class="mm-title">{{couple.names}}</h1>
+        <p class="mm-location">{{event.location}}</p>
+        <div class="mm-photo-wrap">
+            <img src="{{couple.photo}}" alt="{{couple.names}}" class="mm-photo" loading="lazy">
+        </div>
+        <div class="mm-guest">
+            <p class="mm-guest-label">Kepada Yth.</p>
+            <p class="mm-guest-name">{{guest.name}}</p>
+        </div>
+        <a href="#mm-content" class="mm-btn">Lihat Detail Acara &darr;</a>
+    </section>
+
+    <div id="mm-content" class="mm-body">
+        <section class="mm-greeting">
+            <p>{{invitation.greeting}}</p>
+        </section>
+
+        <div data-block="countdown" data-target="{{event.starts_at}}"></div>
+        <div data-block="sessions"></div>
+        <div data-block="map"></div>
+        <div data-block="rsvp"></div>
+        <div data-block="wishes"></div>
+        <div data-block="gift"></div>
+        <div data-block="qr_ticket"></div>
+        <div data-block="music"></div>
+
+        <footer class="mm-footer">
+            <p>{{content.closing_text}}</p>
+            <h3>{{couple.names}}</h3>
+        </footer>
+    </div>
+</div>

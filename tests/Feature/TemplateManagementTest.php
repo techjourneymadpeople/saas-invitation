@@ -83,17 +83,19 @@ class TemplateManagementTest extends TestCase
             'is_published' => true,
         ]);
 
-        // 6. Perubahan pada versi terbit membuat versi baru v2 tanpa mengubah v1 atau undangan
+        // 6. Membuat versi baru v2 tanpa mengubah v1 atau undangan yang sudah menunjuk v1
         app(PermissionRegistrar::class)->setPermissionsTeamId(0);
         $admin->unsetRelation('roles')->unsetRelation('permissions');
 
-        $this->actingAs($admin)->postJson(route('admin.templates.builder.save', $template), [
-            'data' => ['pages' => [['component' => '<section>{{couple.names}}</section>']]],
+        $v2 = $template->versions()->create([
+            'version' => 2,
+            'project_data' => ['driver' => 'html_pack'],
             'html' => '<section>{{couple.names}}</section>',
             'css' => 'section{padding:16px;}',
-        ])->assertStatus(200)->assertJsonPath('version', 2);
+            'fields' => [['key' => 'couple.names', 'label' => 'Nama Mempelai', 'type' => 'text', 'required' => true]],
+            'published_at' => null,
+        ]);
 
-        $v2 = $template->versions()->where('version', 2)->first();
         $this->assertNotNull($v2);
         $this->assertNull($v2->published_at);
         $this->assertSame('<section>{{couple.names}}</section>', $v2->html);

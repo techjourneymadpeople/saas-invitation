@@ -6,7 +6,10 @@ use App\Enums\TemplateStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTemplateRequest;
 use App\Http\Requests\Admin\UpdateTemplateRequest;
+use App\Http\Requests\Admin\UploadTemplatePackRequest;
 use App\Models\Template;
+use App\Services\InvitationRenderer;
+use App\Services\TemplatePackArchiveService;
 use App\Services\TemplatePackSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,13 +83,92 @@ class TemplateController extends Controller
             return $template;
         });
 
-        $targetRoute = config('templates.enable_builder')
-            ? 'admin.templates.builder'
-            : 'admin.templates.edit';
+        return redirect()
+            ->route('admin.templates.edit', $template)
+            ->with('success', "Template '{$template->name}' berhasil dibuat.");
+    }
+
+    public function uploadPack(
+        UploadTemplatePackRequest $request,
+        TemplatePackArchiveService $archiveService,
+    ): RedirectResponse {
+        Gate::authorize('create', Template::class);
+
+        $version = $archiveService->importFromZip(
+            $request->file('pack_zip'),
+            $request->user()?->id,
+            false
+        );
 
         return redirect()
-            ->route($targetRoute, $template)
-            ->with('success', "Template '{$template->name}' berhasil dibuat.");
+            ->route('admin.templates.edit', $version->template)
+            ->with('success', "Template pack '{$version->template->name}' (v{$version->version}) berhasil diunggah dengan status Draft.");
+    }
+
+    public function preview(Request $request, Template $template, InvitationRenderer $renderer): View
+    {
+        Gate::authorize('view', $template);
+
+        $version = $template->latestVersion()->first() ?? $template->currentVersion;
+        if (! $version) {
+            abort(404);
+        }
+
+        $width = in_array((int) $request->input('width', 390), [360, 390], true)
+            ? (int) $request->input('width', 390)
+            : 390;
+
+        $sampleData = [
+            'couple' => [
+                'names' => 'Rina & Budi',
+                'photo' => '/images/couple-demo.webp',
+            ],
+            'event' => [
+                'title' => 'Walimatul Ursy',
+                'starts_at' => now()->addDays(14)->toIso8601String(),
+                'location' => 'Gedung Nusantara, Jakarta',
+            ],
+            'invitation' => [
+                'greeting' => 'Dengan memohon rahmat Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i pada hari bahagia kami.',
+            ],
+            'guest' => [
+                'name' => 'Tamu Undangan (Pratinjau)',
+            ],
+        ];
+
+        $projectData = is_array($version->project_data) ? $version->project_data : [];
+        if (! empty($projectData['sample']) && is_array($projectData['sample'])) {
+            $sampleData = array_replace_recursive($sampleData, $projectData['sample']);
+        }
+
+        $rendered = $renderer->renderPackDemo($version, $sampleData);
+
+        $sampleSessions = collect([
+            (object) [
+                'title' => 'Akad Nikah',
+                'starts_at' => now()->addDays(14)->setTime(8, 0),
+                'venue_name' => 'Masjid Agung Nusantara',
+                'address' => 'Jl. Sudirman No. 1, Jakarta',
+                'lat' => -6.2088,
+                'lng' => 106.8456,
+                'livestream_url' => null,
+            ],
+        ]);
+
+        return view('admin.templates.preview', [
+            'template' => $template,
+            'version' => $version,
+            'width' => $width,
+            'driver' => $rendered['driver'],
+            'packCssUrls' => $rendered['pack_css_urls'],
+            'packJsUrls' => $rendered['pack_js_urls'],
+            'packJsonData' => $rendered['json_data'],
+            'renderedHtml' => $rendered['html'],
+            'renderedCss' => $rendered['css'],
+            'sampleData' => $sampleData,
+            'sampleSessions' => $sampleSessions,
+            'sampleGallery' => [],
+        ]);
     }
 
     public function syncPacks(TemplatePackSyncService $syncService): RedirectResponse

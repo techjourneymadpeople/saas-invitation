@@ -12,9 +12,9 @@ use App\Models\Plan;
 use App\Models\Template;
 use App\Models\User;
 use App\Notifications\NewLeadNotification;
+use App\Services\InvitationRenderer;
 use App\Services\MarketingCacheService;
 use App\Services\TemplateSanitizer;
-use App\Services\TemplateTokenService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -107,7 +107,7 @@ class MarketingController extends Controller
         return response($html);
     }
 
-    public function demoTemplate(string $slug, TemplateTokenService $tokenService): Response
+    public function demoTemplate(string $slug, InvitationRenderer $renderer): Response
     {
         $template = Template::where('status', TemplateStatus::Published)
             ->with('currentVersion')
@@ -143,18 +143,20 @@ class MarketingController extends Controller
             $sampleData = array_replace_recursive($sampleData, $projectData['sample']);
         }
 
-        $bladeView = (($projectData['driver'] ?? null) === 'blade' && ! empty($projectData['view']) && view()->exists((string) $projectData['view']))
-            ? (string) $projectData['view']
-            : null;
-
-        $renderedHtml = $bladeView === null
-            ? $tokenService->replaceTokens($version->sanitizedHtml(), $sampleData)
-            : '';
-        $renderedCss = $bladeView === null ? $version->sanitizedCss() : '';
+        $rendered = $renderer->renderPackDemo($version, $sampleData);
 
         return response()->view('marketing.demo', array_merge(
             $this->sharedNavigation(),
-            compact('template', 'bladeView', 'renderedHtml', 'renderedCss', 'sampleData')
+            [
+                'template' => $template,
+                'driver' => $rendered['driver'],
+                'packCssUrls' => $rendered['pack_css_urls'],
+                'packJsUrls' => $rendered['pack_js_urls'],
+                'packJsonData' => $rendered['json_data'],
+                'renderedHtml' => $rendered['html'],
+                'renderedCss' => $rendered['css'],
+                'sampleData' => $sampleData,
+            ]
         ));
     }
 

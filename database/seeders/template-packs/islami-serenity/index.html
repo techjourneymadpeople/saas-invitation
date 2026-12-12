@@ -1,0 +1,40 @@
+<div class="pack-islami-serenity">
+    <section class="is-cover">
+        <div class="is-card">
+            <p class="is-bismillah">Bismillahirrahmanirrahim</p>
+            <p class="is-eyebrow">{{event.title}}</p>
+            <img src="{{couple.photo}}" alt="{{couple.names}}" class="is-avatar" loading="lazy">
+            <h1 class="is-title">{{couple.names}}</h1>
+            <p class="is-location">{{event.location}}</p>
+            <div class="is-guest">
+                <p class="is-guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+                <p class="is-guest-name">{{guest.name}}</p>
+            </div>
+            <a href="#is-content" class="is-btn">Buka Undangan</a>
+        </div>
+    </section>
+
+    <div id="is-content" class="is-body">
+        <section class="is-section">
+            <p class="is-text">{{invitation.greeting}}</p>
+            <blockquote class="is-quote">
+                <p>"{{content.quote_text}}"</p>
+                <footer>— {{content.quote_source}}</footer>
+            </blockquote>
+        </section>
+
+        <div data-block="countdown" data-target="{{event.starts_at}}"></div>
+        <div data-block="sessions"></div>
+        <div data-block="map"></div>
+        <div data-block="rsvp"></div>
+        <div data-block="wishes"></div>
+        <div data-block="gift"></div>
+        <div data-block="qr_ticket"></div>
+        <div data-block="music"></div>
+
+        <footer class="is-footer">
+            <p>{{content.closing_text}}</p>
+            <h3>{{couple.names}}</h3>
+        </footer>
+    </div>
+</div>

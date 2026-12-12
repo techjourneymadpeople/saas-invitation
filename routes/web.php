@@ -15,7 +15,6 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
-use App\Http\Controllers\Admin\TemplateBuilderController;
 use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\UserController;
@@ -188,6 +187,12 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::post('templates/sync-packs', [TemplateController::class, 'syncPacks'])
         ->middleware(['role_or_permission:super-admin|template-create'])
         ->name('admin.templates.sync');
+    Route::post('templates/upload-pack', [TemplateController::class, 'uploadPack'])
+        ->middleware(['role_or_permission:super-admin|template-create|template-update'])
+        ->name('admin.templates.upload-pack');
+    Route::get('templates/{template}/preview', [TemplateController::class, 'preview'])
+        ->middleware(['role_or_permission:super-admin|template-access|template-update'])
+        ->name('admin.templates.preview');
     Route::get('templates/{template}/edit', [TemplateController::class, 'edit'])
         ->middleware(['role_or_permission:super-admin|template-update'])
         ->name('admin.templates.edit');
@@ -203,24 +208,6 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::delete('templates/{template}', [TemplateController::class, 'destroy'])
         ->middleware(['role_or_permission:super-admin|template-delete'])
         ->name('admin.templates.destroy');
-    Route::get('templates/assets', [TemplateBuilderController::class, 'assets'])
-        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
-        ->name('admin.templates.assets.index');
-    Route::post('templates/assets', [TemplateBuilderController::class, 'uploadAsset'])
-        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
-        ->name('admin.templates.assets.upload');
-    Route::get('templates/{template}/builder', [TemplateBuilderController::class, 'show'])
-        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
-        ->name('admin.templates.builder');
-    Route::get('templates/{template}/preview', [TemplateBuilderController::class, 'preview'])
-        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
-        ->name('admin.templates.preview');
-    Route::get('templates/{template}/builder/project', [TemplateBuilderController::class, 'load'])
-        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
-        ->name('admin.templates.builder.load');
-    Route::post('templates/{template}/builder/project', [TemplateBuilderController::class, 'save'])
-        ->middleware(['role_or_permission:super-admin|template-builder|template-update'])
-        ->name('admin.templates.builder.save');
 
     Route::post('orders/{order}/refund', [OrderController::class, 'refund'])
         ->middleware(['role_or_permission:super-admin|admin'])

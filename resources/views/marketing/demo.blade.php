@@ -24,26 +24,21 @@
         </div>
 
         <div class="mx-auto max-w-[390px] rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-            @if (!empty($bladeView) && view()->exists($bladeView))
-                @include($bladeView, [
-                    'invitation' => null,
-                    'event' => null,
-                    'guest' => null,
-                    'tokenData' => $sampleData,
-                    'sessions' => collect(),
-                    'approvedWishes' => [],
-                    'giftAccounts' => [],
-                    'music' => null,
-                    'isDemo' => true,
-                ])
-            @else
-                @if ($renderedCss !== '')
-                    <style>{!! $renderedCss !!}</style>
-                @endif
-                <div class="w-full overflow-x-hidden">
-                    {!! $renderedHtml !!}
-                </div>
+            @foreach ($packCssUrls ?? [] as $cssUrl)
+                <link rel="stylesheet" href="{{ $cssUrl }}">
+            @endforeach
+            @if ($renderedCss !== '')
+                <style>{!! $renderedCss !!}</style>
             @endif
+            @if (($driver ?? 'html') === 'html_pack')
+                <script type="application/json" id="invitation-data">{!! $packJsonData ?? '{}' !!}</script>
+            @endif
+            <div class="w-full overflow-x-hidden">
+                {!! $renderedHtml !!}
+            </div>
+            @foreach ($packJsUrls ?? [] as $jsUrl)
+                <script src="{{ $jsUrl }}" defer></script>
+            @endforeach
         </div>
     </section>
 </x-layouts.marketing>

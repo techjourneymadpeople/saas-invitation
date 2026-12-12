@@ -5,11 +5,9 @@
     >
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
-                @if (config('templates.enable_builder'))
-                    <x-button href="{{ route('admin.templates.builder', $template) }}" variant="primary" size="sm">
-                        Buka Builder
-                    </x-button>
-                @endif
+                <x-button href="{{ route('admin.templates.preview', $template) }}" variant="primary" size="sm" target="_blank">
+                    Lihat Hasil
+                </x-button>
                 <form method="POST" action="{{ route('admin.templates.publish', $template) }}">
                     @csrf
                     <x-button type="submit" variant="success" size="sm">

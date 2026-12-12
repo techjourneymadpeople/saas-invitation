@@ -6,8 +6,12 @@ use App\Enums\WishStatus;
 use App\Models\GiftAccount;
 use App\Models\Guest;
 use App\Models\Invitation;
+use App\Models\TemplateVersion;
 use App\Models\Wish;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 
 class InvitationRenderer
 {
@@ -19,9 +23,9 @@ class InvitationRenderer
     ) {}
 
     /**
-     * Render HTML dan CSS undangan ter-cache, lalu sisipkan nama tamu personal.
+     * Render HTML/CSS undangan ter-cache, lalu sisipkan nama tamu personal & blok dinamis.
      *
-     * @return array{html: string, css: string, token_data: array<string, mixed>, music: array<string, mixed>|null}
+     * @return array<string, mixed>
      */
     public function render(Invitation $invitation, ?Guest $guest = null): array
     {
@@ -34,19 +38,113 @@ class InvitationRenderer
         $guestName = e($guest?->name ?: 'Tamu Undangan');
         $personalizedHtml = str_replace(self::GUEST_NAME_PLACEHOLDER, $guestName, $cached['html']);
 
-        // Sanitasi ulang HTML & CSS saat render untuk pertahanan berlapis
+        if (($cached['driver'] ?? 'html') === 'html_pack') {
+            $publicPrefix = (string) ($cached['public_prefix'] ?? '');
+            $sanitizedHtml = $this->sanitizer->sanitizePackHtml($personalizedHtml, $publicPrefix);
+
+            $hydratedHtml = $this->hydrateDataBlocks($sanitizedHtml, [
+                'invitation' => $invitation,
+                'event' => $invitation->event,
+                'guest' => $guest,
+                'token_data' => $cached['token_data'],
+                'sessions' => $cached['sessions'] ?? collect(),
+                'approved_wishes' => $cached['approved_wishes'] ?? [],
+                'gift_accounts' => $cached['gift_accounts'] ?? [],
+                'music' => $cached['music'] ?? null,
+                'is_demo' => false,
+            ]);
+
+            $jsonPayload = $this->buildEscapedJsonPayload(
+                $cached['token_data'],
+                $guest?->name ?: 'Tamu Undangan',
+                $cached['sessions'] ?? collect()
+            );
+
+            return [
+                'driver' => 'html_pack',
+                'html' => $hydratedHtml,
+                'css' => '',
+                'public_prefix' => $publicPrefix,
+                'pack_css_urls' => $cached['pack_css_urls'] ?? [],
+                'pack_js_urls' => $cached['pack_js_urls'] ?? [],
+                'json_data' => $jsonPayload,
+                'token_data' => $cached['token_data'],
+                'music' => $cached['music'],
+                'sessions' => $cached['sessions'] ?? collect(),
+                'approved_wishes' => $cached['approved_wishes'] ?? [],
+                'gift_accounts' => $cached['gift_accounts'] ?? [],
+                'template_thumbnail_url' => $cached['template_thumbnail_url'] ?? null,
+            ];
+        }
+
+        // Sanitasi ulang HTML & CSS legacy saat render untuk pertahanan berlapis
         $sanitizedHtml = $this->sanitizer->sanitizeHtml($personalizedHtml);
         $sanitizedCss = $this->sanitizer->sanitizeCss($cached['css']);
 
         return [
+            'driver' => 'html',
             'html' => $sanitizedHtml,
             'css' => $sanitizedCss,
+            'public_prefix' => null,
+            'pack_css_urls' => [],
+            'pack_js_urls' => [],
+            'json_data' => '{}',
             'token_data' => $cached['token_data'],
             'music' => $cached['music'],
             'sessions' => $cached['sessions'] ?? collect(),
             'approved_wishes' => $cached['approved_wishes'] ?? [],
             'gift_accounts' => $cached['gift_accounts'] ?? [],
             'template_thumbnail_url' => $cached['template_thumbnail_url'] ?? null,
+        ];
+    }
+
+    /**
+     * Render pratinjau/demo HTML pack dengan data contoh (tanpa data tenant/tamu nyata).
+     *
+     * @param  array<string, mixed>  $sampleData
+     * @return array{driver: string, html: string, css: string, public_prefix: ?string, pack_css_urls: list<string>, pack_js_urls: list<string>, json_data: string}
+     */
+    public function renderPackDemo(TemplateVersion $version, array $sampleData): array
+    {
+        $projectData = is_array($version->project_data) ? $version->project_data : [];
+        if (($projectData['driver'] ?? null) !== 'html_pack') {
+            return [
+                'driver' => 'html',
+                'html' => $this->tokenService->replaceTokens($version->sanitizedHtml(), $sampleData),
+                'css' => $version->sanitizedCss(),
+                'public_prefix' => null,
+                'pack_css_urls' => [],
+                'pack_js_urls' => [],
+                'json_data' => '{}',
+            ];
+        }
+
+        $publicPrefix = (string) ($projectData['public_prefix'] ?? '');
+        $rawHtml = $this->loadPackHtml($version, $projectData);
+        $rewritten = $this->rewritePackRelativeUrls($rawHtml, $publicPrefix);
+        $compiled = $this->tokenService->replaceTokens($rewritten, $sampleData);
+        $sanitized = $this->sanitizer->sanitizePackHtml($compiled, $publicPrefix);
+
+        $hydrated = $this->hydrateDataBlocks($sanitized, [
+            'invitation' => null,
+            'event' => null,
+            'guest' => null,
+            'token_data' => $sampleData,
+            'sessions' => collect(),
+            'approved_wishes' => [],
+            'gift_accounts' => [],
+            'music' => null,
+            'is_demo' => true,
+        ]);
+
+        return [
+            'driver' => 'html_pack',
+            'html' => $hydrated,
+            'css' => '',
+            'public_prefix' => $publicPrefix,
+            'pack_css_urls' => $this->buildAssetUrls($publicPrefix, $projectData['css_files'] ?? []),
+            'pack_js_urls' => $this->buildAssetUrls($publicPrefix, $projectData['js_files'] ?? []),
+            'json_data' => $this->buildEscapedJsonPayload($sampleData, 'Tamu Undangan (Demo)', collect()),
         ];
     }
 
@@ -65,11 +163,15 @@ class InvitationRenderer
     }
 
     /**
-     * @return array{html: string, css: string, token_data: array<string, mixed>, music: array<string, mixed>|null}
+     * @return array<string, mixed>
      */
     protected function compileBasePayload(Invitation $invitation): array
     {
-        $invitation->loadMissing(['event.sessions', 'templateVersion.template']);
+        $invitation->loadMissing([
+            'event' => fn ($q) => $q->withoutGlobalScopes(),
+            'event.sessions' => fn ($q) => $q->withoutGlobalScopes(),
+            'templateVersion.template',
+        ]);
 
         $event = $invitation->event;
         $version = $invitation->templateVersion;
@@ -85,19 +187,27 @@ class InvitationRenderer
             ],
         ]);
 
-        $rawHtml = $version ? $version->sanitizedHtml() : '';
-        $rawCss = $version ? $version->sanitizedCss() : '';
         $projectData = is_array($version?->project_data) ? $version->project_data : [];
-        $bladeView = (($projectData['driver'] ?? null) === 'blade' && ! empty($projectData['view']) && view()->exists((string) $projectData['view']))
-            ? (string) $projectData['view']
-            : null;
+        $driver = ($projectData['driver'] ?? null) === 'html_pack' ? 'html_pack' : 'html';
 
-        $compiledHtml = $bladeView === null
-            ? $this->tokenService->replaceTokens($rawHtml, $tokenData)
-            : '';
-        // Replace placeholder mentah agar tidak ter-double-escape nanti
-        if ($compiledHtml !== '') {
+        if ($driver === 'html_pack' && $version) {
+            $publicPrefix = (string) ($projectData['public_prefix'] ?? '');
+            $rawHtml = $this->loadPackHtml($version, $projectData);
+            $rewritten = $this->rewritePackRelativeUrls($rawHtml, $publicPrefix);
+            $compiledHtml = $this->tokenService->replaceTokens($rewritten, $tokenData);
             $compiledHtml = str_replace(e(self::GUEST_NAME_PLACEHOLDER), self::GUEST_NAME_PLACEHOLDER, $compiledHtml);
+
+            $rawCss = '';
+            $packCssUrls = $this->buildAssetUrls($publicPrefix, $projectData['css_files'] ?? []);
+            $packJsUrls = $this->buildAssetUrls($publicPrefix, $projectData['js_files'] ?? []);
+        } else {
+            $publicPrefix = null;
+            $rawHtml = $version ? $version->sanitizedHtml() : '';
+            $rawCss = $version ? $version->sanitizedCss() : '';
+            $compiledHtml = $this->tokenService->replaceTokens($rawHtml, $tokenData);
+            $compiledHtml = str_replace(e(self::GUEST_NAME_PLACEHOLDER), self::GUEST_NAME_PLACEHOLDER, $compiledHtml);
+            $packCssUrls = [];
+            $packJsUrls = [];
         }
 
         $approvedWishes = $event
@@ -137,10 +247,12 @@ class InvitationRenderer
             : [];
 
         return [
-            'driver' => $bladeView !== null ? 'blade' : 'html',
-            'blade_view' => $bladeView,
+            'driver' => $driver,
             'html' => $compiledHtml,
-            'css' => $bladeView !== null ? '' : $rawCss,
+            'css' => $rawCss,
+            'public_prefix' => $publicPrefix,
+            'pack_css_urls' => $packCssUrls,
+            'pack_js_urls' => $packJsUrls,
             'token_data' => $tokenData,
             'music' => $content['music'] ?? null,
             'sessions' => $event ? $event->sessions : collect(),
@@ -148,5 +260,161 @@ class InvitationRenderer
             'gift_accounts' => $giftAccounts,
             'template_thumbnail_url' => $version?->template?->thumbnail_url,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $projectData
+     */
+    protected function loadPackHtml(TemplateVersion $version, array $projectData): string
+    {
+        $packDir = trim((string) ($projectData['pack_dir'] ?? ''), '/');
+        if ($packDir !== '') {
+            $diskPath = storage_path('app/'.str_replace('/', DIRECTORY_SEPARATOR, $packDir.'/index.html'));
+            if (File::exists($diskPath)) {
+                return (string) File::get($diskPath);
+            }
+        }
+
+        return (string) ($version->html ?? '');
+    }
+
+    protected function rewritePackRelativeUrls(string $html, string $publicPrefix): string
+    {
+        if ($publicPrefix === '') {
+            return $html;
+        }
+
+        $prefix = rtrim($publicPrefix, '/');
+
+        return (string) preg_replace_callback(
+            '/\b(src|href)\s*=\s*(["\'])(?!https?:\/\/|\/\/|\/|#|mailto:|tel:|data:)((?:css|js|assets)\/[^"\']+)\2/i',
+            fn (array $m) => $m[1].'='.$m[2].$prefix.'/'.ltrim($m[3], '/').$m[2],
+            $html
+        );
+    }
+
+    /**
+     * @param  list<string>  $files
+     * @return list<string>
+     */
+    protected function buildAssetUrls(string $publicPrefix, array $files): array
+    {
+        if ($publicPrefix === '') {
+            return [];
+        }
+
+        $prefix = rtrim($publicPrefix, '/');
+
+        return array_values(array_map(
+            fn (string $file) => $prefix.'/'.ltrim($file, '/'),
+            $files
+        ));
+    }
+
+    /**
+     * Ganti penanda <div data-block="..."></div> dengan komponen dinamis platform.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    protected function hydrateDataBlocks(string $html, array $context): string
+    {
+        return (string) preg_replace_callback(
+            '/<div\b[^>]*\bdata-block=["\']([a-z0-9_\-]+)["\'][^>]*>\s*<\/div>/i',
+            fn (array $match) => $this->renderDynamicBlock($match[1], $context),
+            $html
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    protected function renderDynamicBlock(string $blockName, array $context): string
+    {
+        $invitation = $context['invitation'];
+        $event = $context['event'];
+        $guest = $context['guest'];
+        $tokenData = $context['token_data'] ?? [];
+        $sessions = $context['sessions'] ?? collect();
+        $music = $context['music'] ?? null;
+        $isDemo = (bool) ($context['is_demo'] ?? false);
+
+        return match ($blockName) {
+            'countdown' => Blade::render(
+                '<x-invitation.countdown :target-date="$targetDate" />',
+                ['targetDate' => data_get($tokenData, 'event.starts_at')]
+            ),
+            'sessions' => Blade::render(
+                '<x-invitation.sessions :sessions="$sessions" />',
+                ['sessions' => $sessions]
+            ),
+            'map' => Blade::render(
+                '<x-invitation.map :venue-name="$venueName" />',
+                ['venueName' => data_get($tokenData, 'event.location', $sessions->first()?->venue_name ?? ($event?->name ?? 'Lokasi Acara'))]
+            ),
+            'rsvp' => (! $isDemo && $invitation)
+                ? Blade::render(
+                    '<x-invitation.rsvp :invitation-slug="$slug" :guest-code="$guestCode" :guest-name="$guestName" :sessions="$sessions" />',
+                    [
+                        'slug' => $invitation->slug,
+                        'guestCode' => $guest?->code,
+                        'guestName' => $guest?->name,
+                        'sessions' => $sessions,
+                    ]
+                )
+                : '',
+            'wishes' => (! $isDemo && $invitation)
+                ? Blade::render(
+                    '<x-invitation.wishes :invitation-slug="$slug" :guest-code="$guestCode" :guest-name="$guestName" :wishes="$wishes" />',
+                    [
+                        'slug' => $invitation->slug,
+                        'guestCode' => $guest?->code,
+                        'guestName' => $guest?->name,
+                        'wishes' => $context['approved_wishes'] ?? [],
+                    ]
+                )
+                : '',
+            'gift' => Blade::render(
+                '<x-invitation.gift :accounts="$accounts" />',
+                ['accounts' => $context['gift_accounts'] ?? []]
+            ),
+            'qr_ticket', 'qr-ticket' => Blade::render(
+                '<x-invitation.qr-ticket :guest="$guest" />',
+                ['guest' => $guest]
+            ),
+            'music' => ! empty($music)
+                ? Blade::render(
+                    '<x-invitation.music :title="$title" :src="$src" :autoplay="$autoplay" :loop="$loop" />',
+                    [
+                        'title' => $music['title'] ?? 'Musik Latar',
+                        'src' => $music['url'] ?? null,
+                        'autoplay' => (bool) ($music['autoplay'] ?? true),
+                        'loop' => (bool) ($music['loop'] ?? true),
+                    ]
+                )
+                : '',
+            default => '',
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $tokenData
+     */
+    protected function buildEscapedJsonPayload(array $tokenData, string $guestName, Collection $sessions): string
+    {
+        $safePayload = [
+            'couple' => $tokenData['couple'] ?? [],
+            'event' => $tokenData['event'] ?? [],
+            'invitation' => $tokenData['invitation'] ?? [],
+            'content' => $tokenData['content'] ?? [],
+            'guest' => ['name' => $guestName],
+            'sessions_count' => $sessions->count(),
+        ];
+
+        $encoded = json_encode(
+            $safePayload,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
+        );
+
+        return $encoded !== false ? $encoded : '{}';
     }
 }

@@ -155,20 +155,17 @@ class TemplateSanitizerTest extends TestCase
         ]);
         $version = $template->versions()->create(['version' => 1, 'project_data' => ['pages' => []]]);
 
-        // 1. Sanitasi saat simpan lewat builder endpoint
-        $this->actingAs($admin)->postJson(route('admin.templates.builder.save', $template), [
-            'data' => ['pages' => [['component' => '<section>Test</section>']]],
-            'html' => '<section onclick="alert(1)"><h1>Halo</h1><script>alert(2)</script></section>',
-            'css' => '@import "evil.css"; h1 { color: #000; width: expression(alert(3)); }',
-        ])->assertStatus(200);
+        // 1. Sanitasi HTML & CSS melalui TemplateSanitizer (termasuk preservasi script pack tepercaya)
+        $sanitizer = app(TemplateSanitizer::class);
+        $sanitizedPack = $sanitizer->sanitizePackHtml(
+            '<section onclick="alert(1)"><h1>Halo</h1><script>alert(2)</script><script src="/storage/template-packs/demo/v1/js/main.js" defer></script></section>',
+            '/storage/template-packs/demo/v1'
+        );
 
-        $version->refresh();
-        $this->assertStringNotContainsString('<script', strtolower((string) $version->html));
-        $this->assertStringNotContainsString('onclick', strtolower((string) $version->html));
-        $this->assertStringContainsString('<h1>Halo</h1>', (string) $version->html);
-        $this->assertStringNotContainsString('@import', strtolower((string) $version->css));
-        $this->assertStringNotContainsString('expression', strtolower((string) $version->css));
-        $this->assertStringContainsString('color: #000', (string) $version->css);
+        $this->assertStringNotContainsString('alert(2)', $sanitizedPack);
+        $this->assertStringNotContainsString('onclick', strtolower($sanitizedPack));
+        $this->assertStringContainsString('<h1>Halo</h1>', $sanitizedPack);
+        $this->assertStringContainsString('/storage/template-packs/demo/v1/js/main.js', $sanitizedPack);
 
         // 2. Sanitasi ulang saat render (mis. jika data mentah di DB diubah langsung)
         $version->forceFill([

@@ -1,0 +1,149 @@
+.pack-islami-serenity {
+    background-color: #f4f8f5;
+    color: #064e3b;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.is-cover {
+    padding: 48px 24px;
+    text-align: center;
+    background: linear-gradient(180deg, #064e3b 0%, #065f46 55%, #022c22 100%);
+    color: #ecfdf5;
+}
+
+.is-card {
+    max-width: 320px;
+    margin: 0 auto;
+    border-radius: 28px;
+    border: 1px solid rgba(110, 231, 183, 0.3);
+    background-color: rgba(255, 255, 255, 0.06);
+    padding: 24px;
+}
+
+.is-bismillah {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #a7f3d0;
+}
+
+.is-eyebrow {
+    margin: 4px 0 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: rgba(167, 243, 208, 0.85);
+}
+
+.is-avatar {
+    width: 112px;
+    height: 112px;
+    border-radius: 9999px;
+    object-fit: cover;
+    margin: 16px auto 0;
+    border: 2px solid rgba(167, 243, 208, 0.7);
+    display: block;
+}
+
+.is-title {
+    margin: 16px 0 4px;
+    font-size: 28px;
+    font-family: ui-serif, Georgia, serif;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.is-location {
+    margin: 0;
+    font-size: 12px;
+    color: #a7f3d0;
+}
+
+.is-guest {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(110, 231, 183, 0.2);
+}
+
+.is-guest-label {
+    margin: 0;
+    font-size: 11px;
+    color: rgba(167, 243, 208, 0.8);
+}
+
+.is-guest-name {
+    margin: 4px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.is-btn {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 10px 22px;
+    border-radius: 9999px;
+    background-color: #a7f3d0;
+    color: #022c22;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.is-body {
+    padding: 28px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.is-section {
+    text-align: center;
+}
+
+.is-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: rgba(6, 78, 59, 0.85);
+}
+
+.is-quote {
+    margin: 16px 0 0;
+    padding: 18px;
+    border-radius: 16px;
+    border: 1px solid #a7f3d0;
+    background-color: #ffffff;
+    font-size: 13px;
+    font-style: italic;
+    color: rgba(6, 78, 59, 0.85);
+}
+
+.is-quote footer {
+    margin-top: 8px;
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 700;
+    color: #047857;
+}
+
+.is-footer {
+    border-radius: 16px;
+    background-color: #064e3b;
+    color: #ecfdf5;
+    padding: 24px;
+    text-align: center;
+}
+
+.is-footer p {
+    margin: 0;
+    font-size: 12px;
+    color: rgba(236, 253, 245, 0.85);
+}
+
+.is-footer h3 {
+    margin: 8px 0 0;
+    font-size: 18px;
+    font-family: ui-serif, Georgia, serif;
+    color: #a7f3d0;
+}

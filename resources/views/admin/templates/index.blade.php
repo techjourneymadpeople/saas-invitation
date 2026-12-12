@@ -61,11 +61,9 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                                    @if (config('templates.enable_builder'))
-                                        <x-button href="{{ route('admin.templates.builder', $template) }}" variant="primary" size="sm">
-                                            Builder
-                                        </x-button>
-                                    @endif
+                                    <x-button href="{{ route('admin.templates.preview', $template) }}" variant="primary" size="sm" target="_blank">
+                                        Lihat Hasil
+                                    </x-button>
                                     <x-button href="{{ route('admin.templates.edit', $template) }}" variant="secondary" size="sm">
                                         Kelola
                                     </x-button>
@@ -81,8 +79,35 @@
             </x-card>
         </div>
 
-        <div>
-            <x-card title="Buat Template Baru">
+        <div class="space-y-6">
+            <x-card title="Unggah Template Pack (ZIP)">
+                <form method="POST" action="{{ route('admin.templates.upload-pack') }}" enctype="multipart/form-data" class="space-y-4">
+                    @csrf
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">File ZIP Template Pack</label>
+                        <input
+                            type="file"
+                            name="pack_zip"
+                            accept=".zip"
+                            required
+                            class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-50 file:text-[#00B7FF] hover:file:bg-sky-100 border border-slate-200 rounded-xl p-1.5"
+                        >
+                        <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                            Wajib berisi <code>manifest.json</code> dan <code>index.html</code> (opsional: <code>css/</code>, <code>js/</code>, <code>assets/</code>, <code>sample.json</code>).
+                        </p>
+                        @error('pack_zip')
+                            <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <x-button type="submit" variant="primary" class="w-full justify-center">
+                        Unggah &amp; Validasi Pack
+                    </x-button>
+                </form>
+            </x-card>
+
+            <x-card title="Buat Template Manual">
                 <form method="POST" action="{{ route('admin.templates.store') }}" class="space-y-4">
                     @csrf
 
@@ -93,7 +118,7 @@
                     <x-form.toggle label="Template Premium" name="is_premium" />
 
                     <x-button type="submit" variant="gradient" class="w-full justify-center">
-                        {{ config('templates.enable_builder') ? 'Buat & Buka Builder' : 'Simpan Template' }}
+                        Simpan Template
                     </x-button>
                 </form>
             </x-card>

@@ -87,6 +87,19 @@ class TemplateSanitizer
      */
     public function sanitizeHtml(?string $html): string
     {
+        return $this->sanitizeHtmlInternal($html, null);
+    }
+
+    /**
+     * Sanitasi HTML milik template pack dengan tetap mengizinkan <script> dari path pack sendiri.
+     */
+    public function sanitizePackHtml(?string $html, string $allowedPackPrefix): string
+    {
+        return $this->sanitizeHtmlInternal($html, rtrim($allowedPackPrefix, '/').'/');
+    }
+
+    protected function sanitizeHtmlInternal(?string $html, ?string $allowedPackPrefix): string
+    {
         if ($html === null || trim($html) === '') {
             return '';
         }
@@ -105,7 +118,7 @@ class TemplateSanitizer
             return '';
         }
 
-        $this->sanitizeNodeChildren($root);
+        $this->sanitizeNodeChildren($root, $allowedPackPrefix);
 
         $output = '';
         foreach ($root->childNodes as $child) {
@@ -246,7 +259,7 @@ class TemplateSanitizer
         return $trimmed;
     }
 
-    protected function sanitizeNodeChildren(DOMNode $parent): void
+    protected function sanitizeNodeChildren(DOMNode $parent, ?string $allowedPackPrefix = null): void
     {
         $children = [];
         foreach ($parent->childNodes as $child) {
@@ -259,6 +272,33 @@ class TemplateSanitizer
             }
 
             $tag = strtolower($node->tagName);
+
+            if ($tag === 'script' && $allowedPackPrefix !== null) {
+                $src = trim($node->getAttribute('src'));
+                $type = strtolower(trim($node->getAttribute('type')));
+
+                $isAllowedPackScript = $src !== ''
+                    && str_starts_with($src, $allowedPackPrefix)
+                    && ! str_contains($src, '..')
+                    && trim($node->textContent) === '';
+
+                $isJsonScript = $src === '' && $type === 'application/json';
+
+                if ($isAllowedPackScript || $isJsonScript) {
+                    $keepAttrs = $isAllowedPackScript ? ['src', 'type', 'defer'] : ['id', 'type'];
+                    $toRemove = [];
+                    foreach ($node->attributes as $attr) {
+                        if (! in_array(strtolower($attr->name), $keepAttrs, true)) {
+                            $toRemove[] = $attr->name;
+                        }
+                    }
+                    foreach ($toRemove as $attrName) {
+                        $node->removeAttribute($attrName);
+                    }
+
+                    continue;
+                }
+            }
 
             if (in_array($tag, self::STRIP_WITH_CONTENT_TAGS, true)) {
                 $parent->removeChild($node);
@@ -293,7 +333,7 @@ class TemplateSanitizer
             }
 
             $this->sanitizeElementAttributes($node, $tag);
-            $this->sanitizeNodeChildren($node);
+            $this->sanitizeNodeChildren($node, $allowedPackPrefix);
         }
     }
 

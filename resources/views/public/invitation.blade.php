@@ -14,6 +14,9 @@
     <meta name="twitter:card" content="summary_large_image">
 
     @vite(['resources/css/app.css', 'resources/js/public-invitation.js'])
+    @foreach ($packCssUrls ?? [] as $cssUrl)
+        <link rel="stylesheet" href="{{ $cssUrl }}">
+    @endforeach
     @if ($renderedCss !== '')
         <style>{!! $renderedCss !!}</style>
     @endif
@@ -25,18 +28,14 @@
         </div>
     @endif
     <main class="mx-auto w-full max-w-[430px] min-h-screen bg-white shadow-sm overflow-x-hidden">
-        @if (!empty($bladeView) && view()->exists($bladeView))
-            @include($bladeView, [
-                'invitation' => $invitation,
-                'event' => $event,
-                'guest' => $guest,
-                'tokenData' => $tokenData,
-                'sessions' => $sessions ?? $event->sessions,
-                'approvedWishes' => $approvedWishes ?? [],
-                'giftAccounts' => $giftAccounts ?? [],
-                'music' => $music ?? null,
-                'isDemo' => false,
-            ])
+        @if (($driver ?? 'html') === 'html_pack')
+            <script type="application/json" id="invitation-data">{!! $packJsonData ?? '{}' !!}</script>
+            <div class="w-full overflow-x-hidden">
+                {!! $renderedHtml !!}
+            </div>
+            @foreach ($packJsUrls ?? [] as $jsUrl)
+                <script src="{{ $jsUrl }}" defer></script>
+            @endforeach
         @else
             @if ($renderedHtml !== '')
                 <div class="w-full overflow-x-hidden">
