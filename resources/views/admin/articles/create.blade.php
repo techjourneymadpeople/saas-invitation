@@ -76,18 +76,16 @@
                     </div>
                 </div>
 
-                <!-- Action Buttons: Draft & Publish -->
+                <!-- Action Buttons: Save (uses dropdown status) & Quick Publish -->
                 <div class="flex items-center gap-2.5 shrink-0">
                     <button
                         type="submit"
-                        name="status"
-                        value="draft"
                         class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-xs transition-all flex items-center gap-1.5"
                     >
                         <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
                         </svg>
-                        Simpan Draf
+                        Simpan
                     </button>
 
                     <button
@@ -99,7 +97,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                         </svg>
-                        Publikasikan Artikel
+                        Simpan &amp; Publikasikan
                     </button>
                 </div>
             </div>
@@ -207,7 +205,7 @@
                                         name="focus_keyword"
                                         label="Kata Kunci Utama (Focus Keyword)"
                                         x-model="focusKeyword"
-                                        placeholder="Contoh: Laravel 12 Tutorial"
+                                        placeholder="Contoh: Tips Undangan Digital Pernikahan"
                                         helper="Kata kunci utama yang ditargetkan pada artikel."
                                     />
                                 </div>
@@ -377,7 +375,7 @@
                         <div>
                             <x-input
                                 name="tags"
-                                placeholder="Laravel, Tutorial, Tips Web"
+                                placeholder="Undangan Digital, Pernikahan, Tips Acara"
                                 :value="old('tags')"
                                 helper="Pisahkan beberapa tag dengan tanda koma (,)"
                             />

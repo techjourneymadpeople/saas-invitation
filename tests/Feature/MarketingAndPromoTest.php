@@ -49,17 +49,33 @@ class MarketingAndPromoTest extends TestCase
             'title' => 'Tips Menyiapkan Undangan Digital',
             'slug' => 'tips-undangan-digital',
             'excerpt' => 'Panduan ringkas membuat undangan.',
-            'content' => 'Isi artikel panduan undangan digital.',
+            'content' => '<p>Isi artikel <strong>panduan</strong> undangan digital.</p><script>alert(1)</script>',
             'status' => 'published',
             'published_at' => now()->subDay(),
+        ]);
+
+        // Artikel terjadwal masa depan belum boleh tayang di /blog
+        $scheduledArticle = Article::create([
+            'category_id' => $category->id,
+            'user_id' => $author->id,
+            'title' => 'Artikel Masa Depan',
+            'slug' => 'artikel-masa-depan',
+            'content' => '<p>Belum waktunya tayang.</p>',
+            'status' => 'published',
+            'published_at' => now()->addDays(3),
         ]);
 
         $this->get('/')->assertOk()->assertSee('application/ld+json', false);
         $this->get('/fitur')->assertOk();
         $this->get('/harga')->assertOk()->assertSee('Personal')->assertSee('Offer');
         $this->get('/template')->assertOk()->assertSee('Klasik Emas');
-        $this->get('/blog')->assertOk()->assertSee($article->title);
-        $this->get('/blog/'.$article->slug)->assertOk()->assertSee('Article');
+        $this->get('/blog')->assertOk()->assertSee($article->title)->assertDontSee($scheduledArticle->title);
+        $this->get('/blog/'.$article->slug)
+            ->assertOk()
+            ->assertSee('Article')
+            ->assertSee('<strong>panduan</strong>', false)
+            ->assertDontSee('<script>alert(1)</script>', false);
+        $this->get('/blog/'.$scheduledArticle->slug)->assertNotFound();
         $this->get('/kontak')->assertOk();
 
         $this->get('/sitemap.xml')

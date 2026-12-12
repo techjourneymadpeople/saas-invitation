@@ -13,6 +13,7 @@ use App\Models\Template;
 use App\Models\User;
 use App\Notifications\NewLeadNotification;
 use App\Services\MarketingCacheService;
+use App\Services\TemplateSanitizer;
 use App\Services\TemplateTokenService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class MarketingController extends Controller
                 ->limit(3)
                 ->get();
             $articles = Article::with('category')
-                ->where('status', 'published')
+                ->published()
                 ->latest('published_at')
                 ->limit(3)
                 ->get();
@@ -174,7 +175,7 @@ class MarketingController extends Controller
 
         $html = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($categorySlug): string {
             $query = Article::with(['category', 'author'])
-                ->where('status', 'published')
+                ->published()
                 ->latest('published_at');
 
             if ($categorySlug !== '') {
@@ -199,13 +200,15 @@ class MarketingController extends Controller
 
         $html = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($slug): string {
             $article = Article::with(['category', 'author'])
-                ->where('status', 'published')
+                ->published()
                 ->where('slug', $slug)
                 ->firstOrFail();
 
+            $sanitizedContent = app(TemplateSanitizer::class)->sanitizeHtml((string) $article->content);
+
             return view('marketing.blog.show', array_merge(
                 $this->sharedNavigation(),
-                compact('article')
+                compact('article', 'sanitizedContent')
             ))->render();
         });
 
@@ -253,7 +256,7 @@ class MarketingController extends Controller
     public function sitemap(): Response
     {
         $xml = Cache::remember($this->cacheService->key('sitemap'), now()->addMinutes(30), function (): string {
-            $articles = Article::where('status', 'published')
+            $articles = Article::published()
                 ->latest('updated_at')
                 ->get(['slug', 'updated_at']);
 

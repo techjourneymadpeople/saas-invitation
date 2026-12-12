@@ -40,7 +40,7 @@
         @endif
 
         <div class="prose prose-slate max-w-none rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-relaxed text-slate-700">
-            {!! nl2br(e($article->content)) !!}
+            {!! $sanitizedContent ?? app(\App\Services\TemplateSanitizer::class)->sanitizeHtml((string) $article->content) !!}
         </div>
     </article>
 </x-layouts.marketing>
