@@ -6,13 +6,15 @@
         'Menu Utama' => 1,
         'Pengguna dan Hak Akses' => 2,
         'Manajemen Konten' => 3,
-        'Konfigurasi Sistem' => 4,
+        'Billing & SaaS' => 4,
+        'Konfigurasi Sistem' => 5,
     ];
 
-    // Fetch active root menus with active children, ordered
+    // Fetch active root menus with active children, ordered (exclude public marketing menus)
     $menus = \App\Models\Menu::with('activeChildren')
         ->root()
         ->active()
+        ->whereNotIn('section', ['marketing_header', 'marketing_footer'])
         ->ordered()
         ->get()
         ->filter(fn ($menu) => $menu->isAccessibleBy($user));

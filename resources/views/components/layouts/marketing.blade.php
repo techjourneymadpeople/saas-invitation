@@ -39,7 +39,7 @@
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased flex flex-col">
     @php
         $navItems = $headerMenus->isNotEmpty()
-            ? $headerMenus->map(fn ($m) => ['title' => $m->title, 'href' => $m->resolved_url])
+            ? $headerMenus->map(fn ($m) => ['title' => $m->title, 'href' => $m->getUrl()])
             : collect([
                 ['title' => 'Beranda', 'href' => route('home')],
                 ['title' => 'Fitur', 'href' => route('marketing.features')],
@@ -50,7 +50,7 @@
             ]);
 
         $footerItems = $footerMenus->isNotEmpty()
-            ? $footerMenus->map(fn ($m) => ['title' => $m->title, 'href' => $m->resolved_url])
+            ? $footerMenus->map(fn ($m) => ['title' => $m->title, 'href' => $m->getUrl()])
             : $navItems;
 
         $gaId = config('services.google_analytics.measurement_id') ?: env('GA4_MEASUREMENT_ID', '');
