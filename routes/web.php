@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TemplateBuilderController;
 use App\Http\Controllers\Admin\TemplateController;
+use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VisitorReportController;
 use App\Http\Controllers\MarketingController;
@@ -266,6 +267,22 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::delete('promos/{promo}', [PromoCodeController::class, 'destroy'])
         ->middleware(['role_or_permission:super-admin|admin'])
         ->name('admin.promos.destroy');
+
+    Route::get('tenants', [TenantController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.tenants.index');
+    Route::get('tenants/{tenant}', [TenantController::class, 'show'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.tenants.show');
+    Route::get('tenants/{tenant}/edit', [TenantController::class, 'edit'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.tenants.edit');
+    Route::put('tenants/{tenant}', [TenantController::class, 'update'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.tenants.update');
+    Route::post('tenants/{tenant}/toggle-status', [TenantController::class, 'toggleStatus'])
+        ->middleware(['role_or_permission:super-admin|admin'])
+        ->name('admin.tenants.toggle-status');
 });
 
 // Halaman Undangan Publik (harus berada di paling bawah agar tidak menimpa rute sistem/admin/app)

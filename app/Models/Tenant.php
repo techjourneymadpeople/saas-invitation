@@ -89,4 +89,20 @@ class Tenant extends Model
     {
         return $this->hasMany(Subscription::class);
     }
+
+    /**
+     * Daftar acara milik tenant ini.
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class);
+    }
+
+    /**
+     * Daftar order pembayaran milik tenant ini.
+     */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
 }

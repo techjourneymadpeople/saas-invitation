@@ -4,9 +4,9 @@
     // Section ordering priority
     $sectionPriority = [
         'Menu Utama' => 1,
-        'Pengguna dan Hak Akses' => 2,
+        'Billing & SaaS' => 2,
         'Manajemen Konten' => 3,
-        'Billing & SaaS' => 4,
+        'Pengguna dan Hak Akses' => 4,
         'Konfigurasi Sistem' => 5,
     ];
 
