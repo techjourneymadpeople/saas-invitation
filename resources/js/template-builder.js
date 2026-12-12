@@ -1,6 +1,7 @@
 import grapesjs from 'grapesjs';
 import 'grapesjs/dist/css/grapes.min.css';
 import { registerInvitationBlocks } from './builder/invitation-blocks';
+import { registerStandardBlocks } from './builder/standard-blocks';
 
 document.addEventListener('DOMContentLoaded', () => {
     const root = document.getElementById('template-builder-app');
@@ -60,58 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ],
         },
         blockManager: {
-            blocks: [
-                {
-                    id: 'section-stack',
-                    label: 'Bagian (Stack)',
-                    category: 'Dasar',
-                    content: '<section style="display:flex;flex-direction:column;gap:12px;padding:24px 16px;"><h2 style="margin:0;font-size:20px;">Judul Bagian</h2><p style="margin:0;font-size:14px;">Isi teks undangan di sini.</p></section>',
-                },
-                {
-                    id: 'columns-2',
-                    label: '2 Kolom',
-                    category: 'Dasar',
-                    content: '<div style="display:flex;gap:12px;padding:12px;"><div style="flex:1;min-height:60px;padding:8px;">Kolom 1</div><div style="flex:1;min-height:60px;padding:8px;">Kolom 2</div></div>',
-                },
-                {
-                    id: 'heading-text',
-                    label: 'Judul',
-                    category: 'Dasar',
-                    content: '<h2 style="margin:0;font-size:22px;text-align:center;">{{couple.names}}</h2>',
-                },
-                {
-                    id: 'paragraph-text',
-                    label: 'Paragraf',
-                    category: 'Dasar',
-                    content: '<p style="margin:0;font-size:14px;line-height:1.6;text-align:center;">Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i.</p>',
-                },
-                {
-                    id: 'image-block',
-                    label: 'Gambar',
-                    category: 'Dasar',
-                    select: true,
-                    content: { type: 'image' },
-                    activate: true,
-                },
-                {
-                    id: 'button-cta',
-                    label: 'Tombol',
-                    category: 'Dasar',
-                    content: '<a href="#rsvp" style="display:inline-block;padding:10px 20px;background:#0f172a;color:#ffffff;border-radius:8px;text-decoration:none;font-size:14px;">Buka Undangan</a>',
-                },
-                {
-                    id: 'divider-line',
-                    label: 'Pembatas',
-                    category: 'Dasar',
-                    content: '<hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;" />',
-                },
-                {
-                    id: 'spacer-box',
-                    label: 'Spasi',
-                    category: 'Dasar',
-                    content: '<div style="height:24px;"></div>',
-                },
-            ],
+            blocks: [],
         },
         styleManager: {
             sectors: [
@@ -193,7 +143,8 @@ document.addEventListener('DOMContentLoaded', () => {
             .catch((err) => console.error('Gagal memuat aset platform:', err));
     }
 
-    // Daftarkan custom component blok dinamis undangan
+    // Daftarkan komponen layout/dasar/media & custom component blok dinamis undangan
+    registerStandardBlocks(editor);
     registerInvitationBlocks(editor);
 
     // Set viewport mobile sebagai default & buka panel Blocks standar GrapesJS
