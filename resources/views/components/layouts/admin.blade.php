@@ -11,12 +11,6 @@
     <div
         x-data="{
             sidebarOpen: false,
-            init() {
-                // Mobile auto-close on resize
-                window.addEventListener('resize', () => {
-                    if (window.innerWidth >= 1024) this.sidebarOpen = false;
-                });
-            }
         }"
         class="min-h-screen flex"
     >
@@ -38,7 +32,10 @@
         <x-sidebar />
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 lg:pl-72 transition-all duration-300">
+        <div
+            class="flex-1 flex flex-col min-w-0 transition-all duration-300"
+            :class="sidebarOpen ? 'lg:pl-72' : 'lg:pl-20'"
+        >
             <!-- Topbar -->
             <x-topbar />
 

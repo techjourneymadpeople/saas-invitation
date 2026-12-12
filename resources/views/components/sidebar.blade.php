@@ -25,12 +25,15 @@
 @endphp
 
 <aside
-    class="fixed inset-y-0 left-0 z-40 w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0"
-    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    class="fixed inset-y-0 left-0 z-40 w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col transition-all duration-300 ease-in-out lg:translate-x-0"
+    :class="sidebarOpen ? 'translate-x-0 lg:w-72' : '-translate-x-full lg:w-20'"
 >
     <!-- Brand Logo Area -->
-    <div class="h-16 px-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 shrink-0">
-        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 group">
+    <div
+        class="h-16 flex items-center border-b border-slate-100 dark:border-slate-800 shrink-0 transition-all duration-300"
+        :class="sidebarOpen ? 'px-6 justify-between' : 'px-4 lg:justify-center justify-between'"
+    >
+        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 group min-w-0">
             @php
                 $sideLogoLight = !empty($branding->logo_light) ? $branding->logo_light : (!empty($website->site_logo) ? $website->site_logo : asset('logo.svg'));
                 $sideLogoDark = !empty($branding->logo_dark) ? $branding->logo_dark : $sideLogoLight;
@@ -43,7 +46,7 @@
                     <img src="{{ $sideLogoDark }}" alt="{{ $sideAppName }}" class="w-full h-full object-contain hidden dark:block">
                 </div>
             </div>
-            <div class="min-w-0">
+            <div class="min-w-0" :class="sidebarOpen ? 'block' : 'lg:hidden'">
                 <span class="text-base font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-500 to-rose-400 block leading-tight truncate">
                     {{ $sideAppName }}
                 </span>
@@ -66,11 +69,17 @@
     </div>
 
     <!-- Navigation Links -->
-    <div class="grow overflow-y-auto px-4 py-5 space-y-6">
+    <div
+        class="grow overflow-y-auto py-5 space-y-6 transition-all duration-300"
+        :class="sidebarOpen ? 'px-4' : 'px-4 lg:px-3'"
+    >
         @if ($sections->isNotEmpty())
             @foreach ($sections as $sectionName => $sectionMenus)
                 <div>
-                    <p class="px-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">
+                    <p
+                        class="px-3 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2"
+                        :class="sidebarOpen ? 'block' : 'lg:hidden'"
+                    >
                         {{ $sectionName }}
                     </p>
                     <div class="space-y-1">
@@ -147,10 +156,12 @@
     </div>
 
     <!-- Sidebar Bottom / User Badge -->
-    <div class="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 shrink-0">
-        <div class="flex items-center gap-3">
+    <div
+        class="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 shrink-0"
+    >
+        <div class="flex items-center gap-3" :class="sidebarOpen ? '' : 'lg:justify-center'">
             <x-avatar :name="auth()->user()->name ?? 'Administrator'" size="sm" :dot="true" status="online" />
-            <div class="grow min-w-0">
+            <div class="grow min-w-0" :class="sidebarOpen ? 'block' : 'lg:hidden'">
                 <p class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                     {{ auth()->user()->name ?? 'Administrator' }}
                 </p>

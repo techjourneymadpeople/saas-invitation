@@ -11,11 +11,6 @@
     <div
         x-data="{
             sidebarOpen: false,
-            init() {
-                window.addEventListener('resize', () => {
-                    if (window.innerWidth >= 1024) this.sidebarOpen = false;
-                });
-            }
         }"
         class="min-h-screen flex"
     >
@@ -35,10 +30,13 @@
 
         <!-- Sidebar Tenant -->
         <aside
-            class="fixed inset-y-0 left-0 z-40 w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0"
-            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+            class="fixed inset-y-0 left-0 z-40 w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col transition-all duration-300 ease-in-out lg:translate-x-0"
+            :class="sidebarOpen ? 'translate-x-0 lg:w-72' : '-translate-x-full lg:w-20'"
         >
-            <div class="h-16 px-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 shrink-0">
+            <div
+                class="h-16 flex items-center border-b border-slate-100 dark:border-slate-800 shrink-0 transition-all duration-300"
+                :class="sidebarOpen ? 'px-6 justify-between' : 'px-6 justify-between lg:px-3 lg:justify-center'"
+            >
                 <a href="{{ route('app.dashboard') }}" class="flex items-center gap-3 min-w-0">
                     @php
                         $sideLogoLight = !empty($branding->logo_light) ? $branding->logo_light : (!empty($website->site_logo) ? $website->site_logo : asset('logo.svg'));
@@ -49,7 +47,7 @@
                             <img src="{{ $sideLogoLight }}" alt="{{ $sideAppName }}" class="w-full h-full object-contain">
                         </div>
                     </div>
-                    <div class="min-w-0">
+                    <div class="min-w-0" :class="sidebarOpen ? 'block' : 'lg:hidden'">
                         <span class="text-base font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-500 to-rose-400 block leading-tight truncate">
                             {{ $sideAppName }}
                         </span>
@@ -71,40 +69,121 @@
                 </button>
             </div>
 
-            <nav class="grow overflow-y-auto px-4 py-5 space-y-1">
-                <p class="px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+            <nav
+                class="grow overflow-y-auto py-5 space-y-1 transition-all duration-300"
+                :class="sidebarOpen ? 'px-4' : 'px-4 lg:px-2.5'"
+            >
+                <p
+                    class="px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2"
+                    :class="sidebarOpen ? 'block' : 'lg:hidden'"
+                >
                     Workspace
                 </p>
-                <a
-                    href="{{ route('app.dashboard') }}"
-                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('app.dashboard') ? 'bg-[#00B7FF]/10 text-[#00B7FF]' : 'text-slate-600 hover:bg-slate-100' }}"
+                <div
+                    x-data="{
+                        hoverOpen: false,
+                        popTop: 0,
+                        popLeft: 0,
+                        openHover() {
+                            if (this.sidebarOpen || window.innerWidth < 1024) return;
+                            const rect = this.$refs.trigger.getBoundingClientRect();
+                            this.popTop = rect.top + (rect.height / 2);
+                            this.popLeft = rect.right + 12;
+                            this.hoverOpen = true;
+                        }
+                    }"
+                    @mouseenter="openHover()"
+                    @mouseleave="hoverOpen = false"
+                    class="relative group"
                 >
-                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                    </svg>
-                    <span>Dashboard</span>
-                </a>
-                <a
-                    href="{{ route('app.events.index') }}"
-                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('app.events.*') ? 'bg-[#00B7FF]/10 text-[#00B7FF]' : 'text-slate-600 hover:bg-slate-100' }}"
+                    <a
+                        x-ref="trigger"
+                        href="{{ route('app.dashboard') }}"
+                        class="flex items-center py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('app.dashboard') ? 'bg-[#00B7FF]/10 text-[#00B7FF]' : 'text-slate-600 hover:bg-slate-100' }}"
+                        :class="sidebarOpen ? 'gap-3 px-3' : 'gap-3 px-3 lg:justify-center lg:px-0 lg:h-11'"
+                    >
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                        <span :class="sidebarOpen ? 'inline' : 'lg:hidden'">Dashboard</span>
+                    </a>
+                    <template x-teleport="body">
+                        <div
+                            x-show="hoverOpen && !sidebarOpen"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 scale-95 -translate-x-1"
+                            x-transition:enter-end="opacity-100 scale-100 translate-x-0"
+                            x-transition:leave="transition ease-in duration-100"
+                            x-transition:leave-start="opacity-100 scale-100"
+                            x-transition:leave-end="opacity-0 scale-95"
+                            x-cloak
+                            :style="`top: ${popTop}px; left: ${popLeft}px;`"
+                            class="hidden lg:flex pointer-events-none fixed -translate-y-1/2 z-[100] items-center px-3.5 py-2 rounded-2xl whitespace-nowrap bg-white/80 dark:bg-slate-900/85 backdrop-blur-xl border border-white/70 dark:border-slate-700/70 shadow-xl shadow-sky-500/15 ring-1 ring-slate-900/5 text-sm font-semibold text-slate-800 dark:text-slate-100"
+                        >
+                            <span>Dashboard</span>
+                        </div>
+                    </template>
+                </div>
+                <div
+                    x-data="{
+                        hoverOpen: false,
+                        popTop: 0,
+                        popLeft: 0,
+                        openHover() {
+                            if (this.sidebarOpen || window.innerWidth < 1024) return;
+                            const rect = this.$refs.trigger.getBoundingClientRect();
+                            this.popTop = rect.top + (rect.height / 2);
+                            this.popLeft = rect.right + 12;
+                            this.hoverOpen = true;
+                        }
+                    }"
+                    @mouseenter="openHover()"
+                    @mouseleave="hoverOpen = false"
+                    class="relative group"
                 >
-                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
-                    <span>Acara &amp; Undangan</span>
-                </a>
+                    <a
+                        x-ref="trigger"
+                        href="{{ route('app.events.index') }}"
+                        class="flex items-center py-2.5 rounded-xl text-sm font-semibold transition-colors {{ request()->routeIs('app.events.*') ? 'bg-[#00B7FF]/10 text-[#00B7FF]' : 'text-slate-600 hover:bg-slate-100' }}"
+                        :class="sidebarOpen ? 'gap-3 px-3' : 'gap-3 px-3 lg:justify-center lg:px-0 lg:h-11'"
+                    >
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span :class="sidebarOpen ? 'inline' : 'lg:hidden'">Acara &amp; Undangan</span>
+                    </a>
+                    <template x-teleport="body">
+                        <div
+                            x-show="hoverOpen && !sidebarOpen"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 scale-95 -translate-x-1"
+                            x-transition:enter-end="opacity-100 scale-100 translate-x-0"
+                            x-transition:leave="transition ease-in duration-100"
+                            x-transition:leave-start="opacity-100 scale-100"
+                            x-transition:leave-end="opacity-0 scale-95"
+                            x-cloak
+                            :style="`top: ${popTop}px; left: ${popLeft}px;`"
+                            class="hidden lg:flex pointer-events-none fixed -translate-y-1/2 z-[100] items-center px-3.5 py-2 rounded-2xl whitespace-nowrap bg-white/80 dark:bg-slate-900/85 backdrop-blur-xl border border-white/70 dark:border-slate-700/70 shadow-xl shadow-sky-500/15 ring-1 ring-slate-900/5 text-sm font-semibold text-slate-800 dark:text-slate-100"
+                        >
+                            <span>Acara &amp; Undangan</span>
+                        </div>
+                    </template>
+                </div>
             </nav>
         </aside>
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 lg:pl-72 transition-all duration-300">
+        <div
+            class="flex-1 flex flex-col min-w-0 transition-all duration-300"
+            :class="sidebarOpen ? 'lg:pl-72' : 'lg:pl-20'"
+        >
             <!-- Topbar -->
             <header class="h-16 sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3 min-w-0">
                     <button
                         type="button"
                         @click="sidebarOpen = !sidebarOpen"
-                        class="p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 lg:hidden focus:outline-none"
+                        class="p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 focus:outline-none"
                         aria-label="Toggle Navigation"
                     >
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
