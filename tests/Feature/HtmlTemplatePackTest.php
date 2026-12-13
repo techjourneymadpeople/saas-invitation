@@ -238,6 +238,36 @@ class HtmlTemplatePackTest extends TestCase
         $this->assertStringContainsString('/storage/template-packs/xss-safe/v1/js/main.js', $content);
 
         $csp = (string) $response->headers->get('Content-Security-Policy');
-        $this->assertStringContainsString('/storage/template-packs/xss-safe/v1/js/', $csp);
+        $this->assertStringContainsString("script-src 'self' /storage/template-packs/xss-safe/v1/js/", $csp);
+        $this->assertStringNotContainsString("'unsafe-eval'", $csp);
+        $this->assertStringNotContainsString("'unsafe-inline'", explode(';', $csp)[1] ?? $csp);
+    }
+
+    public function test_svg_in_pack_is_sanitized_by_media_service_and_invalid_svg_is_rejected(): void
+    {
+        $admin = User::factory()->create();
+        app(PermissionRegistrar::class)->setPermissionsTeamId(0);
+        $admin->assignRole('admin');
+
+        $entries = $this->validPackEntries('svg-clean-pack');
+        $entries['assets/ornament.svg'] = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" onload="alert(2)"><script>alert(1)</script><circle cx="50" cy="50" r="40" fill="#fbbf24" /></svg>';
+
+        $this->actingAs($admin)
+            ->post(route('admin.templates.upload-pack'), ['pack_zip' => $this->makeZipUpload($entries)])
+            ->assertRedirect();
+
+        $storedSvg = Storage::disk('public')->get('template-packs/svg-clean-pack/v1/assets/ornament.svg');
+        $this->assertNotNull($storedSvg);
+        $this->assertStringNotContainsString('<script', strtolower($storedSvg));
+        $this->assertStringNotContainsString('onload', strtolower($storedSvg));
+        $this->assertStringContainsString('<circle', $storedSvg);
+
+        // SVG rusak / tidak valid harus ditolak
+        $brokenEntries = $this->validPackEntries('svg-broken-pack');
+        $brokenEntries['assets/broken.svg'] = 'not a valid svg file <broken';
+
+        $this->actingAs($admin)
+            ->post(route('admin.templates.upload-pack'), ['pack_zip' => $this->makeZipUpload($brokenEntries)])
+            ->assertSessionHasErrors(['pack_zip']);
     }
 }

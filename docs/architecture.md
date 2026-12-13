@@ -46,3 +46,14 @@ Acuan utama: [PRD.md](./PRD.md), [Roadmap.md](./Roadmap.md), dan [Rules.md](../.
   2. `./vendor/bin/pint --test`
   3. `npm run build`
 - **Workflow CI**: Didefinisikan di [ci.yml](../.github/workflows/ci.yml) untuk menjalankan ketiga pemeriksaan tersebut secara otomatis pada `push` dan `pull_request`.
+
+---
+
+## 5. Template Pack HTML/CSS/JS & Keamanan Origin Aset
+
+- **Format Paket Mandiri**: Template dikelola sebagai arsip ZIP berisi `manifest.json`, `index.html`, `css/`, `js/`, `assets/`, dan `sample.json`. Tidak ada eksekusi Blade/PHP untuk HTML template; data pelanggan disisipkan lewat placeholder `{{key.path}}` yang di-*escape* serta `<script type="application/json" id="invitation-data">`.
+- **Sanitasi & Validasi Import**: `TemplatePackArchiveService` memvalidasi skema manifest, kesesuaian dua arah key HTML vs `manifest.fields`, menolak path traversal/symlink/PHP/Blade, serta menyaring seluruh file `.svg` melalui `MediaService::sanitizeSvg()`.
+- **Catatan Risiko Same-Origin (Wajib Sebelum Pihak Ketiga Unggah Template)**:
+  - Saat ini aset publik template pack (`css/`, `js/`, `assets/`) disajikan melalui disk `public` pada origin utama aplikasi (`/storage/template-packs/{slug}/v{n}/...`).
+  - Selama hanya admin/staf platform internal yang tepercaya yang mengunggah template pack, model *same-origin* ini aman bersama header CSP ketat (`script-src 'self' /storage/template-packs/...` tanpa `'unsafe-eval'` maupun `'unsafe-inline'`).
+  - **Sebelum pihak ketiga (vendor/desainer eksternal) diizinkan mengunggah template pack**, aset pack **wajib dipindahkan ke domain/origin terpisah** (mis. subdomain CDN/R2 terisolasi seperti `assets-packs.domainanda.com`) agar script/aset pihak ketiga tidak pernah berjalan di origin yang sama dengan cookie sesi `/app` atau `/admin`.

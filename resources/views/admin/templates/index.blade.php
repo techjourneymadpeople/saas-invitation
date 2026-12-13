@@ -32,7 +32,7 @@
                 @if ($templates->isEmpty())
                     <x-empty-state
                         title="Belum ada template"
-                        description="Buat template baru melalui formulir di samping untuk mulai mendesain di GrapesJS."
+                        description="Unggah file ZIP template pack atau sinkronkan pack contoh untuk mulai."
                     />
                 @else
                     <div class="space-y-3">

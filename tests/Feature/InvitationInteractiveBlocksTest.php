@@ -13,7 +13,7 @@ class InvitationInteractiveBlocksTest extends TestCase
         // Mode tiruan (tanpa invitationSlug)
         $rsvpMock = Blade::render('<x-invitation.rsvp />');
         $this->assertStringContainsString('data-block="rsvp"', $rsvpMock);
-        $this->assertStringContainsString('mockMode: true', $rsvpMock);
+        $this->assertStringContainsString('data-mock="1"', $rsvpMock);
         $this->assertStringContainsString('Akad Nikah', $rsvpMock);
 
         $wishesMock = Blade::render('<x-invitation.wishes />');
@@ -23,11 +23,11 @@ class InvitationInteractiveBlocksTest extends TestCase
         // Mode terhubung ke endpoint P4.3
         $rsvpLive = Blade::render('<x-invitation.rsvp invitation-slug="rina-budi" guest-code="AbCd1234" />');
         $this->assertStringContainsString('/api/public/invitations/rina-budi/rsvp', $rsvpLive);
-        $this->assertStringContainsString('mockMode: false', $rsvpLive);
+        $this->assertStringContainsString('data-mock="0"', $rsvpLive);
 
         $wishesLive = Blade::render('<x-invitation.wishes invitation-slug="rina-budi" />');
         $this->assertStringContainsString('/api/public/invitations/rina-budi/wishes', $wishesLive);
-        $this->assertStringContainsString('mockMode: false', $wishesLive);
+        $this->assertStringContainsString('data-mock="0"', $wishesLive);
     }
 
     public function test_gift_map_and_music_components_render_with_alpine_logic_and_mock_data(): void
@@ -38,7 +38,7 @@ class InvitationInteractiveBlocksTest extends TestCase
         $this->assertStringContainsString('Bank BCA', $giftHtml);
         $this->assertStringContainsString('GoPay / OVO / DANA', $giftHtml);
         $this->assertStringContainsString('QRIS Undangan', $giftHtml);
-        $this->assertStringContainsString('copyValue(', $giftHtml);
+        $this->assertStringContainsString('data-copy-value=', $giftHtml);
 
         $giftNoQris = Blade::render('<x-invitation.gift :show-qris="false" />');
         $this->assertStringNotContainsString('QRIS Undangan', $giftNoQris);
@@ -53,7 +53,7 @@ class InvitationInteractiveBlocksTest extends TestCase
         $musicHtml = Blade::render('<x-invitation.music title="Lagu Romantis" src="/audio/sample.mp3" :autoplay="true" :loop="true" />');
         $this->assertStringContainsString('data-block="music"', $musicHtml);
         $this->assertStringContainsString('Lagu Romantis', $musicHtml);
-        $this->assertStringContainsString('invitation-opened', $musicHtml);
+        $this->assertStringContainsString('data-autoplay="1"', $musicHtml);
         $this->assertStringContainsString('Putar Musik', $musicHtml);
     }
 

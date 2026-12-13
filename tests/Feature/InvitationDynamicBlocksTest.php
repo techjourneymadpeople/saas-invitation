@@ -17,7 +17,7 @@ class InvitationDynamicBlocksTest extends TestCase
         $this->assertStringContainsString('data-block="cover"', $coverHtml);
         $this->assertStringContainsString('Rina &amp; Budi', $coverHtml);
         $this->assertStringContainsString('Bapak Andi', $coverHtml);
-        $this->assertStringContainsString('openInvitation()', $coverHtml);
+        $this->assertStringContainsString('data-action="open-invitation"', $coverHtml);
 
         $countdownHtml = Blade::render(
             '<x-invitation.countdown title="Hitung Mundur" target-date="2027-01-01T08:00:00+07:00" variant="cards" />'
@@ -25,7 +25,7 @@ class InvitationDynamicBlocksTest extends TestCase
 
         $this->assertStringContainsString('data-block="countdown"', $countdownHtml);
         $this->assertStringContainsString('Hitung Mundur', $countdownHtml);
-        $this->assertStringContainsString('x-text="days"', $countdownHtml);
+        $this->assertStringContainsString('data-part="days"', $countdownHtml);
 
         $sessionsHtml = Blade::render(
             '<x-invitation.sessions title="Jadwal Acara" :sessions="$sessions" :show-map="true" />',
@@ -64,7 +64,7 @@ class InvitationDynamicBlocksTest extends TestCase
 
         $carousel = Blade::render('<x-invitation.gallery layout="carousel" :images="$images" />', compact('images'));
         $this->assertStringContainsString('data-layout="carousel"', $carousel);
-        $this->assertStringContainsString('next()', $carousel);
+        $this->assertStringContainsString('data-gallery-next', $carousel);
 
         $polaroid = Blade::render('<x-invitation.gallery layout="polaroid" :images="$images" />', compact('images'));
         $this->assertStringContainsString('data-layout="polaroid"', $polaroid);

@@ -38,18 +38,6 @@
 @endphp
 
 <section
-    x-data="{
-        copiedId: null,
-        copyValue(value, id) {
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(value);
-            }
-            this.copiedId = id;
-            setTimeout(() => {
-                if (this.copiedId === id) this.copiedId = null;
-            }, 2000);
-        }
-    }"
     {{ $attributes->merge(['class' => 'flex flex-col gap-4 px-5 py-8']) }}
     data-block="gift"
 >
@@ -65,7 +53,6 @@
     <div class="mx-auto w-full max-w-md space-y-3">
         @foreach ($items as $index => $account)
             @php
-                $id = (string) data_get($account, 'id', 'gift-' . $index);
                 $type = (string) data_get($account, 'type', 'bank');
                 $provider = (string) data_get($account, 'provider', '');
                 $number = (string) data_get($account, 'account_number', '');
@@ -102,11 +89,11 @@
                     @if ($number !== '')
                         <button
                             type="button"
-                            @click="copyValue('{{ $number }}', '{{ $id }}')"
+                            data-copy-value="{{ $number }}"
                             class="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                         >
-                            <span x-show="copiedId !== '{{ $id }}'">Salin</span>
-                            <span x-show="copiedId === '{{ $id }}'" x-cloak class="text-emerald-600">Tersalin!</span>
+                            <span data-copy-default>Salin</span>
+                            <span data-copy-done class="hidden text-emerald-600">Tersalin!</span>
                         </button>
                     @endif
                 </div>

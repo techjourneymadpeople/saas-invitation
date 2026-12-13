@@ -151,7 +151,7 @@ class PublicInvitationController extends Controller
         $packJsSource = $packPrefix ? ' '.rtrim($packPrefix, '/').'/js/' : '';
         $csp = implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'{$packJsSource}",
+            "script-src 'self'{$packJsSource}",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com data:",
             "img-src 'self' https: data: blob:",

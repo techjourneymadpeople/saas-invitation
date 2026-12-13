@@ -18,19 +18,6 @@
 @endphp
 
 <section
-    x-data="{
-        activeIndex: 0,
-        lightboxUrl: null,
-        total: {{ $normalizedImages->count() }},
-        prev() {
-            if (this.total === 0) return;
-            this.activeIndex = (this.activeIndex - 1 + this.total) % this.total;
-        },
-        next() {
-            if (this.total === 0) return;
-            this.activeIndex = (this.activeIndex + 1) % this.total;
-        }
-    }"
     {{ $attributes->merge(['class' => 'flex flex-col gap-4 px-5 py-8']) }}
     data-block="gallery"
     data-layout="{{ $layout }}"
@@ -45,13 +32,13 @@
         <div class="flex flex-col gap-3">
             <div class="relative overflow-hidden rounded-2xl bg-slate-100">
                 @foreach ($normalizedImages as $index => $image)
-                    <div x-show="activeIndex === {{ $index }}" class="w-full">
+                    <div data-gallery-slide class="w-full {{ $index === 0 ? '' : 'hidden' }}">
                         <img
                             src="{{ $image['url'] }}"
                             alt="{{ $image['caption'] ?: 'Foto Galeri ' . ($index + 1) }}"
                             class="h-64 w-full object-cover cursor-pointer"
                             loading="lazy"
-                            @click="lightboxUrl = '{{ $image['url'] }}'"
+                            data-gallery-open="{{ $image['url'] }}"
                         >
                         @if ($image['caption'])
                             <p class="bg-white/90 px-3 py-2 text-center text-xs text-slate-600">{{ $image['caption'] }}</p>
@@ -61,11 +48,11 @@
             </div>
 
             <div class="flex items-center justify-between gap-2">
-                <button type="button" @click="prev()" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">
+                <button type="button" data-gallery-prev class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">
                     &larr; Sebelumnya
                 </button>
-                <span class="text-xs text-slate-500" x-text="(activeIndex + 1) + ' / ' + total"></span>
-                <button type="button" @click="next()" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">
+                <span class="text-xs text-slate-500" data-gallery-counter>1 / {{ $normalizedImages->count() }}</span>
+                <button type="button" data-gallery-next class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">
                     Berikutnya &rarr;
                 </button>
             </div>
@@ -74,7 +61,7 @@
         <div class="flex flex-wrap justify-center gap-4">
             @foreach ($normalizedImages as $index => $image)
                 <figure
-                    @click="lightboxUrl = '{{ $image['url'] }}'"
+                    data-gallery-open="{{ $image['url'] }}"
                     class="w-40 sm:w-44 cursor-pointer rounded-sm bg-white p-2 pb-5 shadow-md ring-1 ring-slate-200 transition-transform hover:scale-[1.02] {{ $index % 2 === 0 ? '-rotate-1' : 'rotate-1' }}"
                 >
                     <img
@@ -101,7 +88,7 @@
                         alt="{{ $image['caption'] ?: 'Foto Galeri ' . ($index + 1) }}"
                         class="w-full object-cover cursor-pointer"
                         loading="lazy"
-                        @click="lightboxUrl = '{{ $image['url'] }}'"
+                        data-gallery-open="{{ $image['url'] }}"
                     >
                 </figure>
             @endforeach
@@ -110,11 +97,9 @@
 
     <!-- Lightbox Modal -->
     <div
-        x-show="lightboxUrl"
-        x-cloak
-        @click="lightboxUrl = null"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+        data-gallery-lightbox
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
     >
-        <img :src="lightboxUrl" alt="Pratinjau Foto" class="max-h-[85vh] max-w-full rounded-xl object-contain">
+        <img data-gallery-lightbox-img src="" alt="Pratinjau Foto" class="max-h-[85vh] max-w-full rounded-xl object-contain">
     </div>
 </section>

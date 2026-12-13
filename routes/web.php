@@ -177,7 +177,7 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
         ->middleware(['role_or_permission:super-admin|backup-delete|backup-access'])
         ->name('admin.backups.destroy');
 
-    // Manajemen Template & Builder GrapesJS
+    // Manajemen Template Pack (HTML/CSS/JS)
     Route::get('templates', [TemplateController::class, 'index'])
         ->middleware(['role_or_permission:super-admin|template-access|template-builder'])
         ->name('admin.templates.index');

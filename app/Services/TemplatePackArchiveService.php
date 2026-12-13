@@ -14,6 +14,10 @@ use ZipArchive;
 
 class TemplatePackArchiveService
 {
+    public function __construct(
+        protected MediaService $mediaService,
+    ) {}
+
     /**
      * Ekstensi file yang diizinkan di dalam template pack.
      *
@@ -246,7 +250,28 @@ class TemplatePackArchiveService
 
         foreach ($files as $path => $content) {
             $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-            if (in_array($ext, ['html', 'css', 'js', 'json', 'svg'], true)) {
+            if ($ext === 'svg') {
+                $sanitizedSvg = $this->mediaService->sanitizeSvg($content);
+                if (trim($sanitizedSvg) === '' || ! str_contains(strtolower($sanitizedSvg), '<svg')) {
+                    throw ValidationException::withMessages([
+                        'pack_zip' => ["File SVG tidak valid atau gagal disanitasi ({$path})."],
+                    ]);
+                }
+
+                $dom = new \DOMDocument('1.0', 'UTF-8');
+                $prev = libxml_use_internal_errors(true);
+                $validXml = $dom->loadXML($sanitizedSvg, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                libxml_clear_errors();
+                libxml_use_internal_errors($prev);
+
+                if (! $validXml || ! $dom->documentElement || strtolower($dom->documentElement->localName) !== 'svg') {
+                    throw ValidationException::withMessages([
+                        'pack_zip' => ["File SVG tidak valid atau gagal disanitasi ({$path})."],
+                    ]);
+                }
+
+                $files[$path] = $sanitizedSvg;
+            } elseif (in_array($ext, ['html', 'css', 'js', 'json'], true)) {
                 $this->assertNoPhpOrBladeSyntax($path, $content);
             }
         }

@@ -8,17 +8,6 @@
 ])
 
 <section
-    x-data="{
-        opened: false,
-        openInvitation() {
-            this.opened = true;
-            this.$dispatch('invitation-opened');
-            const target = document.getElementById('invitation-content');
-            if (target) {
-                target.scrollIntoView({ behavior: 'smooth' });
-            }
-        }
-    }"
     {{ $attributes->merge(['class' => 'relative flex flex-col justify-center gap-4 px-5 py-12 text-center']) }}
     data-block="cover"
     data-variant="{{ $variant }}"
@@ -54,7 +43,7 @@
     <div class="pt-2">
         <button
             type="button"
-            @click="openInvitation()"
+            data-action="open-invitation"
             class="inline-flex items-center justify-center rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 transition-colors"
         >
             {{ $ctaLabel }}
