@@ -233,7 +233,8 @@ class HtmlTemplatePackTest extends TestCase
 
         $content = $response->getContent();
         $this->assertStringNotContainsString('<script>alert("xss")</script>', $content);
-        $this->assertStringContainsString('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', $content);
+        $this->assertStringContainsString('&lt;script&gt;alert("xss")&lt;/script&gt;', $content);
+        $this->assertStringContainsString('\u003Cscript\u003E', $content);
         $this->assertStringContainsString('/storage/template-packs/xss-safe/v1/js/main.js', $content);
 
         $csp = (string) $response->headers->get('Content-Security-Policy');
