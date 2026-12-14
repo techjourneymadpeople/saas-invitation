@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\TemplateStatus;
 use App\Models\Template;
+use App\Models\TemplateCategory;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,7 +36,8 @@ class UpdateTemplateRequest extends FormRequest
                 'max:255',
                 Rule::unique('templates', 'slug')->ignore($template?->id),
             ],
-            'category' => ['nullable', 'string', 'max:50'],
+            'category' => ['nullable', 'string', 'max:50', Rule::exists('template_categories', 'slug')->where('group', TemplateCategory::GROUP_EVENT)],
+            'design_style' => ['nullable', 'string', 'max:50', Rule::exists('template_categories', 'slug')->where('group', TemplateCategory::GROUP_STYLE)],
             'thumbnail_url' => ['nullable', 'string', 'max:500'],
             'is_premium' => ['sometimes', 'boolean'],
             'status' => ['required', Rule::enum(TemplateStatus::class)],

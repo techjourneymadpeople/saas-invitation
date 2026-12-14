@@ -30,6 +30,9 @@ class DatabaseSeeder extends Seeder
         // 2b. Seed Sample Plans
         $this->call(PlanSeeder::class);
 
+        // 2c. Seed Template Categories & Design Styles
+        $this->call(TemplateCategorySeeder::class);
+
         // 3. Create Super Admin User
         $admin = User::firstOrCreate(
             ['email' => 'admin@example.com'],

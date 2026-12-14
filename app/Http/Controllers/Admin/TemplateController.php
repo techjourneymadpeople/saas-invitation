@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StoreTemplateRequest;
 use App\Http\Requests\Admin\UpdateTemplateRequest;
 use App\Http\Requests\Admin\UploadTemplatePackRequest;
 use App\Models\Template;
+use App\Models\TemplateCategory;
 use App\Services\InvitationRenderer;
 use App\Services\TemplatePackArchiveService;
 use App\Services\TemplatePackSyncService;
@@ -41,10 +42,16 @@ class TemplateController extends Controller
             $query->where('category', $category);
         }
 
+        if ($designStyle = $request->input('design_style')) {
+            $query->where('design_style', $designStyle);
+        }
+
         $templates = $query->paginate(15)->withQueryString();
         $statusOptions = TemplateStatus::options();
+        $categoryOptions = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_EVENT);
+        $styleOptions = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_STYLE);
 
-        return view('admin.templates.index', compact('templates', 'statusOptions'));
+        return view('admin.templates.index', compact('templates', 'statusOptions', 'categoryOptions', 'styleOptions'));
     }
 
     public function store(StoreTemplateRequest $request): RedirectResponse
@@ -61,6 +68,7 @@ class TemplateController extends Controller
                 'name' => $data['name'],
                 'slug' => $slug,
                 'category' => $data['category'] ?? 'wedding',
+                'design_style' => $data['design_style'] ?? null,
                 'thumbnail_url' => $data['thumbnail_url'] ?? null,
                 'is_premium' => (bool) ($data['is_premium'] ?? false),
                 'status' => TemplateStatus::Draft,
@@ -188,8 +196,10 @@ class TemplateController extends Controller
 
         $template->load(['versions', 'currentVersion']);
         $statusOptions = TemplateStatus::options();
+        $categoryOptions = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_EVENT);
+        $styleOptions = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_STYLE);
 
-        return view('admin.templates.edit', compact('template', 'statusOptions'));
+        return view('admin.templates.edit', compact('template', 'statusOptions', 'categoryOptions', 'styleOptions'));
     }
 
     public function update(UpdateTemplateRequest $request, Template $template): RedirectResponse

@@ -3,6 +3,7 @@
     "slug": "modern-minimalist",
     "name": "Modern Minimalis",
     "category": "wedding",
+    "design_style": "minimalist",
     "is_premium": false,
     "thumbnail": "/images/couple-demo.webp",
     "version": 1,

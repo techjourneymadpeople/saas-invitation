@@ -35,7 +35,11 @@
                                     <div class="min-w-0">
                                         <p class="font-bold text-sm text-slate-900 truncate">{{ $tpl->name }}</p>
                                         <p class="text-xs text-slate-500">
-                                            {{ $tpl->category ?: 'Umum' }} &bull; v{{ $tpl->currentVersion?->version ?? 1 }}
+                                            {{ $tpl->categoryLabel() }}
+                                            @if ($tpl->designStyleLabel())
+                                                &bull; {{ $tpl->designStyleLabel() }}
+                                            @endif
+                                            &bull; v{{ $tpl->currentVersion?->version ?? 1 }}
                                         </p>
                                     </div>
                                 </div>

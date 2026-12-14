@@ -10,6 +10,7 @@ use App\Models\Lead;
 use App\Models\Menu;
 use App\Models\Plan;
 use App\Models\Template;
+use App\Models\TemplateCategory;
 use App\Models\User;
 use App\Notifications\NewLeadNotification;
 use App\Services\InvitationRenderer;
@@ -79,9 +80,10 @@ class MarketingController extends Controller
     public function templates(Request $request): Response
     {
         $category = trim((string) $request->query('category', ''));
-        $cacheKey = $this->cacheService->key('templates:'.md5($category));
+        $designStyle = trim((string) $request->query('design_style', ''));
+        $cacheKey = $this->cacheService->key('templates:'.md5($category.'|'.$designStyle));
 
-        $html = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($category): string {
+        $html = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($category, $designStyle): string {
             $query = Template::where('status', TemplateStatus::Published)
                 ->whereNotNull('current_version_id')
                 ->with('currentVersion')
@@ -91,16 +93,17 @@ class MarketingController extends Controller
                 $query->where('category', $category);
             }
 
+            if ($designStyle !== '') {
+                $query->where('design_style', $designStyle);
+            }
+
             $templates = $query->get();
-            $categories = Template::where('status', TemplateStatus::Published)
-                ->whereNotNull('category')
-                ->distinct()
-                ->orderBy('category')
-                ->pluck('category');
+            $categories = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_EVENT);
+            $designStyles = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_STYLE);
 
             return view('marketing.templates', array_merge(
                 $this->sharedNavigation(),
-                compact('templates', 'categories', 'category')
+                compact('templates', 'categories', 'designStyles', 'category', 'designStyle')
             ))->render();
         });
 

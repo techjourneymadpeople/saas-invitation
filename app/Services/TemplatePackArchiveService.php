@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\TemplateStatus;
 use App\Models\Template;
+use App\Models\TemplateCategory;
 use App\Models\TemplateVersion;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -353,6 +354,7 @@ class TemplatePackArchiveService
                     'name' => $manifest['name'],
                     'slug' => $slug,
                     'category' => $manifest['category'] ?? 'wedding',
+                    'design_style' => $manifest['design_style'] ?? null,
                     'thumbnail_url' => $thumbnail,
                     'is_premium' => (bool) ($manifest['is_premium'] ?? false),
                     'status' => $publishImmediately ? TemplateStatus::Published : TemplateStatus::Draft,
@@ -363,6 +365,7 @@ class TemplatePackArchiveService
                 $template->fill([
                     'name' => $manifest['name'],
                     'category' => $manifest['category'] ?? $template->category,
+                    'design_style' => $manifest['design_style'] ?? $template->design_style,
                     'thumbnail_url' => $thumbnail ?: $template->thumbnail_url,
                     'is_premium' => (bool) ($manifest['is_premium'] ?? false),
                 ])->save();
@@ -444,6 +447,24 @@ class TemplatePackArchiveService
             throw ValidationException::withMessages([
                 'pack_zip' => ['manifest.json wajib memiliki field name.'],
             ]);
+        }
+
+        if (! empty($manifest['category'])) {
+            $validCategories = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_EVENT);
+            if ($validCategories !== [] && ! array_key_exists((string) $manifest['category'], $validCategories)) {
+                throw ValidationException::withMessages([
+                    'pack_zip' => ["Kategori '{$manifest['category']}' di manifest.json tidak terdaftar pada Kategori Utama aktif."],
+                ]);
+            }
+        }
+
+        if (! empty($manifest['design_style'])) {
+            $validStyles = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_STYLE);
+            if ($validStyles !== [] && ! array_key_exists((string) $manifest['design_style'], $validStyles)) {
+                throw ValidationException::withMessages([
+                    'pack_zip' => ["Gaya desain '{$manifest['design_style']}' di manifest.json tidak terdaftar pada Gaya Desain aktif."],
+                ]);
+            }
         }
 
         if (! isset($manifest['fields']) || ! is_array($manifest['fields'])) {

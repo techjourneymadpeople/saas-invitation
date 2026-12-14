@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\TemplateCategoryController;
 use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\UserController;
@@ -208,6 +209,20 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::delete('templates/{template}', [TemplateController::class, 'destroy'])
         ->middleware(['role_or_permission:super-admin|template-delete'])
         ->name('admin.templates.destroy');
+
+    // Kategori & Gaya Desain Template (Dinamis)
+    Route::get('template-categories', [TemplateCategoryController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|template-access|template-update'])
+        ->name('admin.template-categories.index');
+    Route::post('template-categories', [TemplateCategoryController::class, 'store'])
+        ->middleware(['role_or_permission:super-admin|template-create|template-update'])
+        ->name('admin.template-categories.store');
+    Route::put('template-categories/{templateCategory}', [TemplateCategoryController::class, 'update'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.template-categories.update');
+    Route::delete('template-categories/{templateCategory}', [TemplateCategoryController::class, 'destroy'])
+        ->middleware(['role_or_permission:super-admin|template-delete|template-update'])
+        ->name('admin.template-categories.destroy');
 
     Route::post('orders/{order}/refund', [OrderController::class, 'refund'])
         ->middleware(['role_or_permission:super-admin|admin'])

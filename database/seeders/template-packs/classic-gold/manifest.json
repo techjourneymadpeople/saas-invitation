@@ -3,6 +3,7 @@
     "slug": "classic-gold",
     "name": "Klasik Emas Nusantara",
     "category": "wedding",
+    "design_style": "luxury",
     "is_premium": false,
     "thumbnail": "/images/couple-demo.webp",
     "version": 1,

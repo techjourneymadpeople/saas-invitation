@@ -11,11 +11,17 @@
                 <p class="text-sm text-slate-600">Pilih desain terbaik lalu sesuaikan data acara Anda.</p>
             </div>
 
-            <form method="GET" action="{{ route('marketing.templates') }}" class="flex items-center gap-2">
+            <form method="GET" action="{{ route('marketing.templates') }}" class="flex flex-wrap items-center gap-2">
                 <select name="category" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
-                    <option value="">Semua Kategori</option>
-                    @foreach ($categories as $cat)
-                        <option value="{{ $cat }}" @selected($category === $cat)>{{ $cat }}</option>
+                    <option value="">Semua Kategori Acara</option>
+                    @foreach ($categories as $slug => $label)
+                        <option value="{{ $slug }}" @selected($category === $slug)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <select name="design_style" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+                    <option value="">Semua Gaya Desain</option>
+                    @foreach ($designStyles as $slug => $label)
+                        <option value="{{ $slug }}" @selected(($designStyle ?? '') === $slug)>{{ $label }}</option>
                     @endforeach
                 </select>
                 <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white">Filter</button>
@@ -41,7 +47,12 @@
                                         <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Premium</span>
                                     @endif
                                 </div>
-                                <p class="text-xs text-slate-500">{{ $template->category ?: 'Umum' }}</p>
+                                <p class="text-xs text-slate-500">
+                                    {{ $template->categoryLabel() }}
+                                    @if ($template->designStyleLabel())
+                                        &bull; {{ $template->designStyleLabel() }}
+                                    @endif
+                                </p>
                             </div>
                         </div>
 

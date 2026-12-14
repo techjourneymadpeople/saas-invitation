@@ -23,6 +23,7 @@ class Template extends Model
         'name',
         'slug',
         'category',
+        'design_style',
         'thumbnail_url',
         'is_premium',
         'status',
@@ -45,6 +46,16 @@ class Template extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function categoryLabel(): string
+    {
+        return TemplateCategory::labelFor(TemplateCategory::GROUP_EVENT, $this->category) ?: 'Umum';
+    }
+
+    public function designStyleLabel(): ?string
+    {
+        return TemplateCategory::labelFor(TemplateCategory::GROUP_STYLE, $this->design_style);
     }
 
     public function versions(): HasMany

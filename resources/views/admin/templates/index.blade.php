@@ -4,24 +4,31 @@
         subtitle="Kelola template pack Blade dan katalog tema undangan digital."
     >
         <x-slot:actions>
-            <form method="POST" action="{{ route('admin.templates.sync') }}">
-                @csrf
-                <x-button type="submit" variant="primary" size="sm">
-                    Sinkronkan Template Pack
+            <div class="flex flex-wrap items-center gap-2">
+                <x-button href="{{ route('admin.template-categories.index') }}" variant="secondary" size="sm">
+                    Kelola Kategori &amp; Gaya
                 </x-button>
-            </form>
+                <form method="POST" action="{{ route('admin.templates.sync') }}">
+                    @csrf
+                    <x-button type="submit" variant="primary" size="sm">
+                        Sinkronkan Template Pack
+                    </x-button>
+                </form>
+            </div>
         </x-slot:actions>
     </x-page-header>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
             <x-card title="Cari &amp; Filter Template">
-                <form method="GET" action="{{ route('admin.templates.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <form method="GET" action="{{ route('admin.templates.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                     <x-input label="Pencarian" name="search" :value="request('search')" placeholder="Nama atau slug..." />
+                    <x-select label="Kategori Acara" name="category" :options="$categoryOptions" :selected="request('category')" placeholder="Semua Kategori" />
+                    <x-select label="Gaya Desain" name="design_style" :options="$styleOptions" :selected="request('design_style')" placeholder="Semua Gaya" />
                     <x-select label="Status" name="status" :options="$statusOptions" :selected="request('status')" placeholder="Semua Status" />
-                    <div class="flex gap-2">
+                    <div class="flex gap-2 sm:col-span-2 lg:col-span-4">
                         <x-button type="submit" variant="primary" size="sm">Filter</x-button>
-                        @if (request()->hasAny(['search', 'status', 'category']))
+                        @if (request()->hasAny(['search', 'status', 'category', 'design_style']))
                             <x-button href="{{ route('admin.templates.index') }}" variant="ghost" size="sm">Reset</x-button>
                         @endif
                     </div>
@@ -54,7 +61,10 @@
                                         </div>
                                         <p class="text-xs text-slate-500 mt-0.5">
                                             Slug: <code>{{ $template->slug }}</code>
-                                            &bull; Kategori: {{ $template->category ?: '-' }}
+                                            &bull; {{ $template->categoryLabel() }}
+                                            @if ($template->designStyleLabel())
+                                                &bull; {{ $template->designStyleLabel() }}
+                                            @endif
                                             &bull; Versi: v{{ $template->latestVersion?->version ?? 1 }}
                                         </p>
                                     </div>
@@ -113,7 +123,8 @@
 
                     <x-input label="Nama Template" name="name" placeholder="Klasik Emas Nusantara" :required="true" />
                     <x-input label="Slug (Opsional)" name="slug" placeholder="klasik-emas-nusantara" />
-                    <x-input label="Kategori" name="category" value="wedding" placeholder="wedding / khitan / corporate" />
+                    <x-select label="Kategori Utama (Jenis Acara)" name="category" :options="$categoryOptions" :selected="old('category', 'wedding')" />
+                    <x-select label="Sub-Kategori (Gaya Desain)" name="design_style" :options="$styleOptions" :selected="old('design_style')" placeholder="Pilih Gaya Desain" />
                     <x-media-picker name="thumbnail_url" label="Thumbnail Template" />
                     <x-form.toggle label="Template Premium" name="is_premium" />
 

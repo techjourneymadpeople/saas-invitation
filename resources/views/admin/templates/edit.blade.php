@@ -46,7 +46,8 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <x-input label="Nama Template" name="name" :value="$template->name" :required="true" />
                         <x-input label="Slug" name="slug" :value="$template->slug" :required="true" />
-                        <x-input label="Kategori" name="category" :value="$template->category" />
+                        <x-select label="Kategori Utama (Jenis Acara)" name="category" :options="$categoryOptions" :selected="old('category', $template->category)" />
+                        <x-select label="Sub-Kategori (Gaya Desain)" name="design_style" :options="$styleOptions" :selected="old('design_style', $template->design_style)" placeholder="Pilih Gaya Desain" />
                         <x-select label="Status" name="status" :options="$statusOptions" :selected="$template->status->value" :required="true" />
                     </div>
 
