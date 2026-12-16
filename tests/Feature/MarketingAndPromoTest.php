@@ -7,7 +7,6 @@ use App\Enums\EventType;
 use App\Enums\OrderStatus;
 use App\Enums\PromoDiscountType;
 use App\Enums\PromoRedemptionStatus;
-use App\Enums\TemplateStatus;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\Event;
@@ -21,7 +20,6 @@ use App\Notifications\NewLeadNotification;
 use App\Services\PromoService;
 use App\Settings\SystemSettings;
 use Database\Seeders\PromoCodeSeeder;
-use Database\Seeders\TemplateSampleSeeder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\PermissionRegistrar;
@@ -34,7 +32,7 @@ class MarketingAndPromoTest extends TestCase
 
     public function test_public_marketing_pages_seo_sitemap_and_dynamic_pricing_render_without_login(): void
     {
-        $this->seed(TemplateSampleSeeder::class);
+        $this->createPublishedTemplate(['name' => 'Klasik Emas', 'slug' => 'klasik-emas']);
 
         $category = Category::create([
             'name' => 'Tips Acara',
@@ -94,8 +92,7 @@ class MarketingAndPromoTest extends TestCase
 
     public function test_template_demo_does_not_leak_real_data_and_use_template_flows_to_event_creation(): void
     {
-        $this->seed(TemplateSampleSeeder::class);
-        $template = Template::where('status', TemplateStatus::Published)->where('is_premium', false)->firstOrFail();
+        $template = $this->createPublishedTemplate(['name' => 'Klasik Emas', 'slug' => 'klasik-emas', 'is_premium' => false]);
 
         // Buat tamu nyata pada tenant lain untuk memastikan tidak bocor ke demo
         ['user' => $otherUser, 'tenant' => $otherTenant] = $this->createTenantWithUser();

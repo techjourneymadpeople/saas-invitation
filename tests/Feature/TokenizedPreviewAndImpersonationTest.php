@@ -6,9 +6,8 @@ use App\Enums\EventStatus;
 use App\Enums\EventType;
 use App\Models\Event;
 use App\Models\Invitation;
-use App\Models\Template;
 use App\Models\User;
-use App\Services\TemplatePackSyncService;
+use Database\Seeders\PlanSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
@@ -24,12 +23,12 @@ class TokenizedPreviewAndImpersonationTest extends TestCase
         parent::setUp();
 
         $this->seed(RolePermissionSeeder::class);
+        $this->seed(PlanSeeder::class);
     }
 
     public function test_flexible_tokenized_preview_allows_draft_viewing_and_revocation(): void
     {
-        app(TemplatePackSyncService::class)->sync();
-        $template = Template::where('slug', 'classic-gold')->firstOrFail();
+        $template = $this->createPublishedTemplate();
 
         ['user' => $owner, 'tenant' => $tenant] = $this->createTenantWithUser();
 

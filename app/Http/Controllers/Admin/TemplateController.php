@@ -11,7 +11,6 @@ use App\Models\Template;
 use App\Models\TemplateCategory;
 use App\Services\InvitationRenderer;
 use App\Services\TemplatePackArchiveService;
-use App\Services\TemplatePackSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -187,17 +186,6 @@ class TemplateController extends Controller
             'sampleSessions' => $sampleSessions,
             'sampleGallery' => [],
         ]);
-    }
-
-    public function syncPacks(TemplatePackSyncService $syncService): RedirectResponse
-    {
-        Gate::authorize('create', Template::class);
-
-        $result = $syncService->sync();
-
-        return redirect()
-            ->route('admin.templates.index')
-            ->with('success', "Sinkronisasi selesai: {$result['synced']} template pack ({$result['created']} baru, {$result['updated']} diperbarui).");
     }
 
     public function edit(Template $template): View

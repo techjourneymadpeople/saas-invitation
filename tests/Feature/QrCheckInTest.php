@@ -9,10 +9,8 @@ use App\Models\CheckIn;
 use App\Models\Event;
 use App\Models\Plan;
 use App\Models\Subscription;
-use App\Models\Template;
 use App\Models\User;
 use App\Services\GuestQrService;
-use Database\Seeders\TemplateSampleSeeder;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
@@ -37,8 +35,7 @@ class QrCheckInTest extends TestCase
 
     public function test_qr_ticket_renders_only_for_valid_guest_and_downloads_work(): void
     {
-        $this->seed(TemplateSampleSeeder::class);
-        $template = Template::where('slug', 'klasik-emas')->firstOrFail();
+        $template = $this->createPublishedTemplate(['slug' => 'klasik-emas']);
 
         ['user' => $owner, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($owner, $tenant);

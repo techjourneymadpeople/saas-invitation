@@ -185,9 +185,6 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::post('templates', [TemplateController::class, 'store'])
         ->middleware(['role_or_permission:super-admin|template-create'])
         ->name('admin.templates.store');
-    Route::post('templates/sync-packs', [TemplateController::class, 'syncPacks'])
-        ->middleware(['role_or_permission:super-admin|template-create'])
-        ->name('admin.templates.sync');
     Route::post('templates/upload-pack', [TemplateController::class, 'uploadPack'])
         ->middleware(['role_or_permission:super-admin|template-create|template-update'])
         ->name('admin.templates.upload-pack');

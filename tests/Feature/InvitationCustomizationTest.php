@@ -8,7 +8,7 @@ use App\Enums\TemplateStatus;
 use App\Models\Event;
 use App\Models\MusicTrack;
 use App\Models\Template;
-use Database\Seeders\TemplateSampleSeeder;
+use Database\Seeders\PlanSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesTenantUsers;
@@ -21,7 +21,8 @@ class InvitationCustomizationTest extends TestCase
     public function test_tenant_can_select_template_fill_auto_form_choose_or_upload_music_and_preview_real_data(): void
     {
         Storage::fake('public');
-        $this->seed(TemplateSampleSeeder::class);
+        $this->seed(PlanSeeder::class);
+        $this->createPublishedTemplate(['slug' => 'klasik-emas']);
 
         $platformTrack = MusicTrack::create([
             'tenant_id' => null,
@@ -129,7 +130,7 @@ class InvitationCustomizationTest extends TestCase
 
     public function test_content_validation_enforces_field_types_and_rejects_draft_templates(): void
     {
-        $this->seed(TemplateSampleSeeder::class);
+        $this->createPublishedTemplate(['slug' => 'klasik-emas']);
 
         ['user' => $user, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($user, $tenant);

@@ -6,7 +6,6 @@ use App\Enums\EventStatus;
 use App\Enums\EventType;
 use App\Models\Event;
 use App\Models\Template;
-use Database\Seeders\TemplateSampleSeeder;
 use Tests\Concerns\CreatesTenantUsers;
 use Tests\TestCase;
 
@@ -16,8 +15,7 @@ class InvitationPublishAndUnavailableTest extends TestCase
 
     public function test_completeness_validation_blocks_incomplete_publish_and_allows_complete_publish_and_unpublish(): void
     {
-        $this->seed(TemplateSampleSeeder::class);
-        $template = Template::where('slug', 'klasik-emas')->firstOrFail();
+        $template = $this->createPublishedTemplate(['slug' => 'klasik-emas']);
 
         ['user' => $user, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($user, $tenant);

@@ -12,12 +12,10 @@ use App\Models\EventSession;
 use App\Models\GiftAccount;
 use App\Models\Invitation;
 use App\Models\Rsvp;
-use App\Models\Template;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Wish;
 use App\Notifications\NewRsvpNotification;
-use Database\Seeders\TemplateSampleSeeder;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\CreatesTenantUsers;
@@ -32,8 +30,7 @@ class PublicInteractionAndModerationTest extends TestCase
      */
     private function createPublishedInvitation(string $slug = 'rina-budi-rsvp'): array
     {
-        $this->seed(TemplateSampleSeeder::class);
-        $template = Template::where('slug', 'klasik-emas')->firstOrFail();
+        $template = $this->createPublishedTemplate(['slug' => 'klasik-emas']);
 
         ['user' => $owner, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($owner, $tenant);

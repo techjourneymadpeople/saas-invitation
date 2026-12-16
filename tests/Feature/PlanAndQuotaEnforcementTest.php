@@ -13,7 +13,6 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Template;
 use Database\Seeders\PlanSeeder;
-use Database\Seeders\TemplateSampleSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesTenantUsers;
@@ -161,10 +160,8 @@ class PlanAndQuotaEnforcementTest extends TestCase
     public function test_media_and_premium_template_quotas_are_enforced_and_isolated_per_tenant(): void
     {
         Storage::fake('public');
-        $this->seed(TemplateSampleSeeder::class);
-
-        $freeTemplate = Template::where('is_premium', false)->firstOrFail();
-        $premiumTemplate = Template::where('is_premium', true)->firstOrFail();
+        $freeTemplate = $this->createPublishedTemplate(['is_premium' => false]);
+        $premiumTemplate = $this->createPublishedTemplate(['name' => 'Islami Premium', 'is_premium' => true]);
 
         // Tenant A berlangganan Personal (premium_templates = true)
         ['user' => $userA, 'tenant' => $tenantA] = $this->createTenantWithUser();

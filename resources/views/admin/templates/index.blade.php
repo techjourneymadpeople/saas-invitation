@@ -13,12 +13,6 @@
                 <x-button href="{{ route('admin.template-categories.index') }}" variant="secondary" size="sm">
                     Kelola Kategori &amp; Gaya
                 </x-button>
-                <form method="POST" action="{{ route('admin.templates.sync') }}">
-                    @csrf
-                    <x-button type="submit" variant="primary" size="sm">
-                        Sinkronkan Template Pack
-                    </x-button>
-                </form>
             </div>
         </x-slot:actions>
     </x-page-header>
@@ -44,7 +38,7 @@
                 @if ($templates->isEmpty())
                     <x-empty-state
                         title="Belum ada template"
-                        description="Unggah file ZIP template pack atau sinkronkan pack contoh untuk mulai."
+                        description="Unggah file ZIP template pack melalui formulir di samping untuk mulai."
                     />
                 @else
                     <div class="space-y-3">

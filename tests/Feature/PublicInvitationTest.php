@@ -8,7 +8,6 @@ use App\Enums\InviteStatus;
 use App\Models\Event;
 use App\Models\Template;
 use App\Services\InvitationRenderer;
-use Database\Seeders\TemplateSampleSeeder;
 use Illuminate\Support\Facades\Cache;
 use Tests\Concerns\CreatesTenantUsers;
 use Tests\TestCase;
@@ -19,8 +18,7 @@ class PublicInvitationTest extends TestCase
 
     public function test_public_invitation_renders_personal_guest_marks_opened_and_sets_og_and_csp_headers(): void
     {
-        $this->seed(TemplateSampleSeeder::class);
-        $template = Template::where('slug', 'klasik-emas')->firstOrFail();
+        $template = $this->createPublishedTemplate(['slug' => 'klasik-emas']);
 
         ['user' => $user, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($user, $tenant);
@@ -101,8 +99,7 @@ class PublicInvitationTest extends TestCase
 
     public function test_public_invitation_caches_html_and_invalidates_on_data_or_template_change(): void
     {
-        $this->seed(TemplateSampleSeeder::class);
-        $template = Template::where('slug', 'klasik-emas')->firstOrFail();
+        $template = $this->createPublishedTemplate(['slug' => 'klasik-emas-cache']);
 
         ['user' => $user, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($user, $tenant);

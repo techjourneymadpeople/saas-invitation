@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Template;
 use App\Models\TemplateCategory;
 use App\Models\User;
-use App\Services\TemplatePackSyncService;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\TemplateCategorySeeder;
 use Illuminate\Support\Facades\Storage;
@@ -114,8 +113,19 @@ class TemplateCategoryManagementTest extends TestCase
             'design_style' => 'minimalist',
         ]);
 
-        // Sync 3 pack contoh & uji filter ganda di galeri publik /template
-        app(TemplatePackSyncService::class)->sync();
+        // Buat 2 template terbit untuk uji filter ganda di galeri publik /template
+        $this->createPublishedTemplate([
+            'name' => 'Klasik Emas Nusantara',
+            'slug' => 'classic-gold',
+            'category' => 'wedding',
+            'design_style' => 'luxury',
+        ]);
+        $this->createPublishedTemplate([
+            'name' => 'Islami Serenity',
+            'slug' => 'islami-serenity',
+            'category' => 'wedding',
+            'design_style' => 'islami-syari',
+        ]);
 
         $this->get(route('marketing.templates', ['category' => 'wedding', 'design_style' => 'islami-syari']))
             ->assertStatus(200)
