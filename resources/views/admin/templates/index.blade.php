@@ -5,6 +5,11 @@
     >
         <x-slot:actions>
             <div class="flex flex-wrap items-center gap-2">
+                @role('super-admin')
+                    <x-button href="{{ route('admin.templates.ai-prompt') }}" variant="gradient" size="sm">
+                        Base Prompt AI Studio
+                    </x-button>
+                @endrole
                 <x-button href="{{ route('admin.template-categories.index') }}" variant="secondary" size="sm">
                     Kelola Kategori &amp; Gaya
                 </x-button>
@@ -113,23 +118,6 @@
 
                     <x-button type="submit" variant="primary" class="w-full justify-center">
                         Unggah &amp; Validasi Pack
-                    </x-button>
-                </form>
-            </x-card>
-
-            <x-card title="Buat Template Manual">
-                <form method="POST" action="{{ route('admin.templates.store') }}" class="space-y-4">
-                    @csrf
-
-                    <x-input label="Nama Template" name="name" placeholder="Klasik Emas Nusantara" :required="true" />
-                    <x-input label="Slug (Opsional)" name="slug" placeholder="klasik-emas-nusantara" />
-                    <x-select label="Kategori Utama (Jenis Acara)" name="category" :options="$categoryOptions" :selected="old('category', 'wedding')" />
-                    <x-select label="Sub-Kategori (Gaya Desain)" name="design_style" :options="$styleOptions" :selected="old('design_style')" placeholder="Pilih Gaya Desain" />
-                    <x-media-picker name="thumbnail_url" label="Thumbnail Template" />
-                    <x-form.toggle label="Template Premium" name="is_premium" />
-
-                    <x-button type="submit" variant="gradient" class="w-full justify-center">
-                        Simpan Template
                     </x-button>
                 </form>
             </x-card>

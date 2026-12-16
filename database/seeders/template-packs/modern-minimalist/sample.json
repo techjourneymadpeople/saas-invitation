@@ -1,7 +1,7 @@
 {
     "couple": {
         "names": "Nadya & Fajar",
-        "photo": "/images/couple-demo.webp"
+        "photo": "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=800&q=80"
     },
     "event": {
         "title": "Intimate Wedding",

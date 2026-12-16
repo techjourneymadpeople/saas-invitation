@@ -126,7 +126,7 @@ class MarketingController extends Controller
         $sampleData = [
             'couple' => [
                 'names' => 'Rina & Budi',
-                'photo' => '/images/couple-demo.webp',
+                'photo' => 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
             ],
             'event' => [
                 'title' => 'Walimatul Ursy',

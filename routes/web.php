@@ -191,6 +191,9 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::post('templates/upload-pack', [TemplateController::class, 'uploadPack'])
         ->middleware(['role_or_permission:super-admin|template-create|template-update'])
         ->name('admin.templates.upload-pack');
+    Route::get('templates/ai-prompt', [TemplateController::class, 'aiPrompt'])
+        ->middleware(['role:super-admin'])
+        ->name('admin.templates.ai-prompt');
     Route::get('templates/{template}/preview', [TemplateController::class, 'preview'])
         ->middleware(['role_or_permission:super-admin|template-access|template-update'])
         ->name('admin.templates.preview');

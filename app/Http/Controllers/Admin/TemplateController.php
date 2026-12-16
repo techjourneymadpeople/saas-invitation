@@ -54,6 +54,16 @@ class TemplateController extends Controller
         return view('admin.templates.index', compact('templates', 'statusOptions', 'categoryOptions', 'styleOptions'));
     }
 
+    public function aiPrompt(Request $request): View
+    {
+        abort_unless($request->user()?->hasRole('super-admin'), 403);
+
+        $categoryOptions = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_EVENT);
+        $styleOptions = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_STYLE);
+
+        return view('admin.templates.ai-prompt', compact('categoryOptions', 'styleOptions'));
+    }
+
     public function store(StoreTemplateRequest $request): RedirectResponse
     {
         Gate::authorize('create', Template::class);
@@ -129,7 +139,7 @@ class TemplateController extends Controller
         $sampleData = [
             'couple' => [
                 'names' => 'Rina & Budi',
-                'photo' => '/images/couple-demo.webp',
+                'photo' => 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
             ],
             'event' => [
                 'title' => 'Walimatul Ursy',

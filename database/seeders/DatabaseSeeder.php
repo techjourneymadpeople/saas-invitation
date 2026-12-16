@@ -28,7 +28,7 @@ class DatabaseSeeder extends Seeder
         $this->call(MenuSeeder::class);
 
         // 2b. Seed Sample Plans
-        $this->call(PlanSeeder::class);
+        // $this->call(PlanSeeder::class);
 
         // 2c. Seed Template Categories & Design Styles
         $this->call(TemplateCategorySeeder::class);
