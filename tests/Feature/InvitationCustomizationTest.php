@@ -94,6 +94,11 @@ class InvitationCustomizationTest extends TestCase
                         'story' => 'Kisah perjalanan kami.',
                     ],
                 ],
+                'gallery_layout' => 'carousel',
+                'gallery_images' => [
+                    ['url' => 'https://images.unsplash.com/photo-1519741497674-611481863552', 'caption' => 'Prewed 1'],
+                    ['url' => 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc', 'caption' => 'Prewed 2'],
+                ],
                 'music_track_id' => $platformTrack->id,
                 'music_autoplay' => '1',
                 'music_loop' => '1',
@@ -102,6 +107,8 @@ class InvitationCustomizationTest extends TestCase
 
         $invitation->refresh();
         $this->assertSame('Rina & Budi', data_get($invitation->content, 'couple.names'));
+        $this->assertSame('carousel', data_get($invitation->content, 'gallery_layout'));
+        $this->assertCount(2, data_get($invitation->content, 'gallery', []));
         $this->assertSame($platformTrack->id, data_get($invitation->content, 'music.track_id'));
         $this->assertSame('/audio/platform-romantis.mp3', data_get($invitation->content, 'music.url'));
 

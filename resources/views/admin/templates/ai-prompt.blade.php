@@ -1,17 +1,82 @@
 @php
-    $defaultFields = [
-        ['key' => 'couple.names', 'label' => 'Nama Panggilan Mempelai', 'type' => 'text', 'required' => true, 'default' => 'Rina & Budi'],
-        ['key' => 'couple.photo', 'label' => 'Foto Utama Mempelai', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80'],
-        ['key' => 'event.title', 'label' => 'Judul Acara', 'type' => 'text', 'required' => true, 'default' => 'The Wedding Celebration'],
-        ['key' => 'event.starts_at', 'label' => 'Tanggal & Waktu Mulai', 'type' => 'datetime', 'required' => false, 'default' => ''],
-        ['key' => 'event.location', 'label' => 'Lokasi Utama', 'type' => 'text', 'required' => false, 'default' => 'Gedung Nusantara, Jakarta'],
-        ['key' => 'invitation.greeting', 'label' => 'Kalimat Pembuka Undangan', 'type' => 'textarea', 'required' => false, 'default' => 'Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri hari bahagia kami.'],
-        ['key' => 'content.closing_text', 'label' => 'Ucapan Penutup', 'type' => 'textarea', 'required' => false, 'default' => 'Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.'],
+    $categoryFieldPresets = [
+        'wedding' => [
+            ['key' => 'couple.names', 'label' => 'Nama Panggilan Mempelai', 'type' => 'text', 'required' => true, 'default' => 'Rina & Budi'],
+            ['key' => 'couple.photo', 'label' => 'Foto Utama Mempelai', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80'],
+            ['key' => 'couple.bride_name', 'label' => 'Nama Lengkap Mempelai Wanita', 'type' => 'text', 'required' => false, 'default' => 'Rina Kusuma, S.Kom'],
+            ['key' => 'couple.bride_parents', 'label' => 'Orang Tua Mempelai Wanita', 'type' => 'text', 'required' => false, 'default' => 'Putri dari Bpk. Hendra & Ibu Sari'],
+            ['key' => 'couple.bride_photo', 'label' => 'Foto Mempelai Wanita', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=800&q=80'],
+            ['key' => 'couple.groom_name', 'label' => 'Nama Lengkap Mempelai Pria', 'type' => 'text', 'required' => false, 'default' => 'Budi Santoso, S.T.'],
+            ['key' => 'couple.groom_parents', 'label' => 'Orang Tua Mempelai Pria', 'type' => 'text', 'required' => false, 'default' => 'Putra dari Bpk. Ahmad & Ibu Dewi'],
+            ['key' => 'couple.groom_photo', 'label' => 'Foto Mempelai Pria', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=800&q=80'],
+            ['key' => 'event.title', 'label' => 'Judul Acara', 'type' => 'text', 'required' => true, 'default' => 'The Wedding Celebration'],
+            ['key' => 'event.starts_at', 'label' => 'Tanggal & Waktu Mulai', 'type' => 'datetime', 'required' => false, 'default' => ''],
+            ['key' => 'event.location', 'label' => 'Lokasi Utama', 'type' => 'text', 'required' => false, 'default' => 'Gedung Nusantara, Jakarta'],
+            ['key' => 'invitation.greeting', 'label' => 'Kalimat Pembuka Undangan', 'type' => 'textarea', 'required' => false, 'default' => 'Dengan memohon rahmat Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri hari bahagia kami.'],
+            ['key' => 'content.quote_text', 'label' => 'Kutipan / Doa', 'type' => 'textarea', 'required' => false, 'default' => 'Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri.'],
+            ['key' => 'content.closing_text', 'label' => 'Ucapan Penutup', 'type' => 'textarea', 'required' => false, 'default' => 'Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.'],
+        ],
+        'khitan' => [
+            ['key' => 'person.child_name', 'label' => 'Nama Anak yang Dikhitan', 'type' => 'text', 'required' => true, 'default' => 'Muhammad Rafa Pratama'],
+            ['key' => 'person.parents', 'label' => 'Nama Orang Tua', 'type' => 'text', 'required' => false, 'default' => 'Putra dari Bpk. Hendra & Ibu Sari'],
+            ['key' => 'person.photo', 'label' => 'Foto Anak', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80'],
+            ['key' => 'event.title', 'label' => 'Judul Acara', 'type' => 'text', 'required' => true, 'default' => 'Walimatul Khitan'],
+            ['key' => 'event.starts_at', 'label' => 'Tanggal & Waktu Mulai', 'type' => 'datetime', 'required' => false, 'default' => ''],
+            ['key' => 'event.location', 'label' => 'Lokasi Acara', 'type' => 'text', 'required' => false, 'default' => 'Kediaman Keluarga, Bandung'],
+            ['key' => 'invitation.greeting', 'label' => 'Kalimat Pembuka', 'type' => 'textarea', 'required' => false, 'default' => 'Dengan memohon rahmat dan ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri syukuran khitanan putra kami.'],
+            ['key' => 'content.closing_text', 'label' => 'Ucapan Penutup', 'type' => 'textarea', 'required' => false, 'default' => 'Atas kehadiran dan doa restunya, kami ucapkan terima kasih.'],
+        ],
+        'birthday' => [
+            ['key' => 'person.celebrant_name', 'label' => 'Nama yang Berulang Tahun', 'type' => 'text', 'required' => true, 'default' => 'Nadia Putri'],
+            ['key' => 'person.age', 'label' => 'Usia / Perayaan ke-', 'type' => 'text', 'required' => false, 'default' => 'Sweet 17th'],
+            ['key' => 'person.photo', 'label' => 'Foto Utama', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80'],
+            ['key' => 'event.title', 'label' => 'Judul Pesta', 'type' => 'text', 'required' => true, 'default' => 'Birthday Celebration'],
+            ['key' => 'event.starts_at', 'label' => 'Tanggal & Waktu Mulai', 'type' => 'datetime', 'required' => false, 'default' => ''],
+            ['key' => 'event.location', 'label' => 'Lokasi Acara', 'type' => 'text', 'required' => false, 'default' => 'Sky Garden Cafe, Jakarta'],
+            ['key' => 'event.dresscode', 'label' => 'Tema / Dresscode', 'type' => 'text', 'required' => false, 'default' => 'Pastel Casual'],
+            ['key' => 'invitation.greeting', 'label' => 'Sambutan', 'type' => 'textarea', 'required' => false, 'default' => 'Yuk datang dan rayakan momen spesial ulang tahunku bersama!'],
+            ['key' => 'content.closing_text', 'label' => 'Penutup', 'type' => 'textarea', 'required' => false, 'default' => 'Kehadiranmu adalah kado terbaik. Sampai jumpa!'],
+        ],
+        'religious-family' => [
+            ['key' => 'host.name', 'label' => 'Nama Keluarga / Sohibul Hajat', 'type' => 'text', 'required' => true, 'default' => 'Keluarga Besar Bpk. Ahmad'],
+            ['key' => 'host.photo', 'label' => 'Foto / Banner Acara', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80'],
+            ['key' => 'event.title', 'label' => 'Judul Acara', 'type' => 'text', 'required' => true, 'default' => 'Pengajian & Syukuran Keluarga'],
+            ['key' => 'event.speaker', 'label' => 'Pemimpin Doa / Penceramah', 'type' => 'text', 'required' => false, 'default' => 'Ust. H. Fauzan'],
+            ['key' => 'event.starts_at', 'label' => 'Tanggal & Waktu Mulai', 'type' => 'datetime', 'required' => false, 'default' => ''],
+            ['key' => 'event.location', 'label' => 'Lokasi Acara', 'type' => 'text', 'required' => false, 'default' => 'Aula Al-Ikhlas, Jakarta'],
+            ['key' => 'invitation.greeting', 'label' => 'Kalimat Undangan', 'type' => 'textarea', 'required' => false, 'default' => 'Dengan memohon ridho Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara doa dan syukuran keluarga kami.'],
+            ['key' => 'content.quote_text', 'label' => 'Ayat / Doa', 'type' => 'textarea', 'required' => false, 'default' => 'Semoga Allah SWT senantiasa melimpahkan keberkahan dan kesehatan untuk kita semua.'],
+            ['key' => 'content.closing_text', 'label' => 'Penutup', 'type' => 'textarea', 'required' => false, 'default' => 'Atas kehadiran dan doanya kami haturkan terima kasih.'],
+        ],
+        'corporate-community' => [
+            ['key' => 'org.name', 'label' => 'Nama Perusahaan / Komunitas', 'type' => 'text', 'required' => true, 'default' => 'Tech Journey Indonesia'],
+            ['key' => 'org.logo', 'label' => 'Logo / Banner Acara', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80'],
+            ['key' => 'event.title', 'label' => 'Judul Seminar / Acara', 'type' => 'text', 'required' => true, 'default' => 'Annual Tech Summit 2026'],
+            ['key' => 'event.speaker', 'label' => 'Pembicara / Narasumber', 'type' => 'text', 'required' => false, 'default' => 'Tim Inovasi & Praktisi Industri'],
+            ['key' => 'event.starts_at', 'label' => 'Tanggal & Waktu Mulai', 'type' => 'datetime', 'required' => false, 'default' => ''],
+            ['key' => 'event.location', 'label' => 'Lokasi / Venue', 'type' => 'text', 'required' => false, 'default' => 'Ballroom Nusantara, Jakarta'],
+            ['key' => 'invitation.greeting', 'label' => 'Sambutan Resmi', 'type' => 'textarea', 'required' => false, 'default' => 'Dengan hormat, kami mengundang Anda untuk menghadiri acara resmi dan sesi networking kami.'],
+            ['key' => 'content.closing_text', 'label' => 'Penutup', 'type' => 'textarea', 'required' => false, 'default' => 'Mohon konfirmasi kehadiran melalui form RSVP di bawah ini.'],
+        ],
+        'engagement-shower' => [
+            ['key' => 'couple.names', 'label' => 'Nama Pasangan / Host Acara', 'type' => 'text', 'required' => true, 'default' => 'Sari & Dimas'],
+            ['key' => 'couple.photo', 'label' => 'Foto Utama', 'type' => 'image', 'required' => false, 'default' => 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=800&q=80'],
+            ['key' => 'event.title', 'label' => 'Judul Acara', 'type' => 'text', 'required' => true, 'default' => 'The Engagement'],
+            ['key' => 'event.starts_at', 'label' => 'Tanggal & Waktu Mulai', 'type' => 'datetime', 'required' => false, 'default' => ''],
+            ['key' => 'event.location', 'label' => 'Lokasi Acara', 'type' => 'text', 'required' => false, 'default' => 'The Patio Restaurant, Jakarta'],
+            ['key' => 'event.dresscode', 'label' => 'Dresscode', 'type' => 'text', 'required' => false, 'default' => 'Earth Tone / White'],
+            ['key' => 'invitation.greeting', 'label' => 'Kalimat Undangan', 'type' => 'textarea', 'required' => false, 'default' => 'Dengan penuh kebahagiaan, kami mengundang Anda untuk berbagi momen spesial di hari pertunangan kami.'],
+            ['key' => 'content.closing_text', 'label' => 'Penutup', 'type' => 'textarea', 'required' => false, 'default' => 'Kehadiran dan doa restu Anda sangat berarti bagi kami.'],
+        ],
     ];
+
+    $defaultCategory = array_key_first($categoryOptions) ?? 'wedding';
+    $defaultFields = $categoryFieldPresets[$defaultCategory] ?? $categoryFieldPresets['wedding'];
 
     $allBlocks = [
         'countdown' => 'Countdown Waktu Acara',
         'sessions' => 'Daftar Sesi Acara',
+        'gallery' => 'Galeri Foto Pre-Wedding',
         'map' => 'Peta Lokasi',
         'rsvp' => 'Form RSVP Tamu',
         'wishes' => 'Buku Tamu & Ucapan',
@@ -21,9 +86,10 @@
     ];
 
     $builderConfig = [
-        'defaultCategory' => array_key_first($categoryOptions) ?? 'wedding',
+        'defaultCategory' => $defaultCategory,
         'defaultStyle' => array_key_first($styleOptions) ?? 'luxury',
         'defaultFields' => $defaultFields,
+        'categoryPresets' => $categoryFieldPresets,
         'categoryLabels' => $categoryOptions,
         'styleLabels' => $styleOptions,
     ];
@@ -55,9 +121,10 @@
                 isPremium: false,
                 palette: 'Cream #fcfaf5, Emas #d97706, Coklat Tua #2c2115, Tipografi Serif untuk judul & Sans-serif untuk teks isi',
                 notes: 'Gunakan desain responsif penuh di semua ukuran layar (mobile, tablet, dan desktop), tombol Buka Undangan dengan smooth scroll, serta animasi CSS ringan tanpa library eksternal.',
-                supports: ['countdown', 'sessions', 'map', 'rsvp', 'wishes', 'gift', 'qr_ticket', 'music'],
+                supports: ['countdown', 'sessions', 'gallery', 'map', 'rsvp', 'wishes', 'gift', 'qr_ticket', 'music'],
                 fields: cloneFields(cfg.defaultFields),
                 copied: false,
+                categoryPresets: cfg.categoryPresets || {},
                 categoryLabels: cfg.categoryLabels || {},
                 styleLabels: cfg.styleLabels || {},
 
@@ -71,14 +138,16 @@
                 removeField(idx) {
                     this.fields.splice(idx, 1);
                 },
-                loadWeddingPreset() {
-                    this.fields = cloneFields(cfg.defaultFields);
-                },
-                loadGeneralPreset() {
+                applyCategoryPreset() {
+                    const preset = this.categoryPresets[this.category];
+                    if (preset && Array.isArray(preset)) {
+                        this.fields = cloneFields(preset);
+                        return;
+                    }
                     this.fields = [
-                        { key: 'couple.names', label: 'Nama Tuan Rumah / Tokoh Acara', type: 'text', required: true, default: 'Keluarga Bpk. Hendra' },
-                        { key: 'couple.photo', label: 'Foto / Banner Acara', type: 'image', required: false, default: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80' },
-                        { key: 'event.title', label: 'Judul Acara', type: 'text', required: true, default: 'Syukuran & Doa Bersama' },
+                        { key: 'host.name', label: 'Nama Tuan Rumah / Penyelenggara', type: 'text', required: true, default: 'Keluarga Bpk. Hendra' },
+                        { key: 'host.photo', label: 'Foto / Banner Acara', type: 'image', required: false, default: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80' },
+                        { key: 'event.title', label: 'Judul Acara', type: 'text', required: true, default: 'Undangan Acara Spesial' },
                         { key: 'event.starts_at', label: 'Tanggal & Waktu Mulai', type: 'datetime', required: false, default: '' },
                         { key: 'event.location', label: 'Lokasi Acara', type: 'text', required: false, default: 'Aula Utama, Jakarta' },
                         { key: 'invitation.greeting', label: 'Kalimat Undangan', type: 'textarea', required: false, default: 'Dengan hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara kami.' },
@@ -93,8 +162,8 @@
                     this.isPremium = false;
                     this.palette = 'Cream #fcfaf5, Emas #d97706, Coklat Tua #2c2115, Tipografi Serif untuk judul & Sans-serif untuk teks isi';
                     this.notes = 'Gunakan desain responsif penuh di semua ukuran layar (mobile, tablet, dan desktop), tombol Buka Undangan dengan smooth scroll, serta animasi CSS ringan tanpa library eksternal.';
-                    this.supports = ['countdown', 'sessions', 'map', 'rsvp', 'wishes', 'gift', 'qr_ticket', 'music'];
-                    this.loadWeddingPreset();
+                    this.supports = ['countdown', 'sessions', 'gallery', 'map', 'rsvp', 'wishes', 'gift', 'qr_ticket', 'music'];
+                    this.applyCategoryPreset();
                 },
                 get generatedPrompt() {
                     const slug = this.computedSlug();
@@ -212,7 +281,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Utama (Acara)</label>
-                            <select x-model="category" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white focus:border-[#00B7FF] focus:outline-none">
+                            <select x-model="category" @change="applyCategoryPreset()" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white focus:border-[#00B7FF] focus:outline-none">
                                 @foreach ($categoryOptions as $catSlug => $catLabel)
                                     <option value="{{ $catSlug }}">{{ $catLabel }}</option>
                                 @endforeach
@@ -230,7 +299,7 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Palet Warna &amp; Tipografi</label>
-                        <input type="text" x-model="palette" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-[#00B7FF] focus:outline-none">
+                        <textarea rows="3" x-model="palette" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-[#00B7FF] focus:outline-none"></textarea>
                     </div>
 
                     <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -254,11 +323,8 @@
             <x-card title="3. Daftar Field Form Pelanggan (manifest.fields)">
                 <div class="space-y-3">
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" @click="loadWeddingPreset()" class="px-2.5 py-1 rounded-lg bg-sky-50 text-[#00B7FF] text-[11px] font-bold hover:bg-sky-100">
-                            Preset Pernikahan
-                        </button>
-                        <button type="button" @click="loadGeneralPreset()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold hover:bg-slate-200">
-                            Preset Khitan / Umum
+                        <button type="button" @click="applyCategoryPreset()" class="px-2.5 py-1 rounded-lg bg-sky-50 text-[#00B7FF] text-[11px] font-bold hover:bg-sky-100">
+                            Muat Ulang Preset Kategori
                         </button>
                         <button type="button" @click="addField()" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold hover:bg-emerald-100 ml-auto">
                             + Tambah Field

@@ -54,9 +54,11 @@ class TemplateAiPromptTest extends TestCase
         $this->actingAs($superAdmin)->get(route('admin.templates.ai-prompt'))
             ->assertStatus(200)
             ->assertSee('Generator Base Prompt')
-            ->assertSee('Google AI Studio')
             ->assertSee('Pernikahan (Wedding)')
             ->assertSee('Minimalis / Clean')
+            ->assertSee('Galeri Foto Pre-Wedding')
+            ->assertSee('person.child_name')
+            ->assertSee('org.name')
             ->assertSee('manifest.json');
     }
 }

@@ -42,6 +42,10 @@ class UpdateInvitationContentRequest extends FormRequest
             ],
             'music_autoplay' => ['sometimes', 'boolean'],
             'music_loop' => ['sometimes', 'boolean'],
+            'gallery_layout' => ['nullable', Rule::in(['masonry', 'carousel', 'polaroid'])],
+            'gallery_images' => ['nullable', 'array', 'max:30'],
+            'gallery_images.*.url' => ['nullable', 'string', 'max:500'],
+            'gallery_images.*.caption' => ['nullable', 'string', 'max:120'],
         ];
 
         foreach ($fields as $field) {

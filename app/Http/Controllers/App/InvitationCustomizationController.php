@@ -112,6 +112,21 @@ class InvitationCustomizationController extends Controller
             $content = array_replace_recursive($content, $validated['fields']);
         }
 
+        if (array_key_exists('gallery_images', $validated)) {
+            $content['gallery'] = collect($validated['gallery_images'] ?? [])
+                ->map(fn (array $item): array => [
+                    'url' => trim((string) ($item['url'] ?? '')),
+                    'caption' => trim((string) ($item['caption'] ?? '')),
+                ])
+                ->filter(fn (array $item): bool => $item['url'] !== '')
+                ->values()
+                ->all();
+        }
+
+        if (! empty($validated['gallery_layout'])) {
+            $content['gallery_layout'] = $validated['gallery_layout'];
+        }
+
         if (! empty($validated['music_track_id'])) {
             $track = MusicTrack::availableForTenant((int) $event->tenant_id)
                 ->findOrFail((int) $validated['music_track_id']);

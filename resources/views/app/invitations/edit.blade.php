@@ -138,6 +138,64 @@
                             </div>
                         @endif
 
+                        <div
+                            x-data="{
+                                photos: @js(old('gallery_images', data_get($invitation->content ?? [], 'gallery', []))),
+                                addPhoto() {
+                                    this.photos.push({ url: '', caption: '' });
+                                },
+                                removePhoto(idx) {
+                                    this.photos.splice(idx, 1);
+                                }
+                            }"
+                            class="pt-4 border-t border-slate-100 space-y-3"
+                        >
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Galeri Foto Pre-Wedding</h3>
+                                    <p class="text-[11px] text-slate-500">Tambahkan banyak foto untuk ditampilkan pada blok galeri undangan.</p>
+                                </div>
+                                <button type="button" @click="addPhoto()" class="px-3 py-1.5 rounded-lg bg-sky-50 text-[#00B7FF] text-xs font-bold hover:bg-sky-100">
+                                    + Tambah Foto
+                                </button>
+                            </div>
+
+                            <x-select
+                                label="Tata Letak Galeri"
+                                name="gallery_layout"
+                                :options="['masonry' => 'Masonry (Kolase)', 'carousel' => 'Carousel (Geser)', 'polaroid' => 'Polaroid']"
+                                :selected="old('gallery_layout', data_get($invitation->content ?? [], 'gallery_layout', 'masonry'))"
+                            />
+
+                            <div class="space-y-2">
+                                <template x-for="(photo, idx) in photos" :key="idx">
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 rounded-xl border border-slate-200 bg-slate-50/70">
+                                        <div class="sm:col-span-7">
+                                            <input
+                                                type="text"
+                                                :name="'gallery_images[' + idx + '][url]'"
+                                                x-model="photo.url"
+                                                placeholder="URL Foto (https://... atau /storage/...)"
+                                                class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+                                            >
+                                        </div>
+                                        <div class="sm:col-span-4">
+                                            <input
+                                                type="text"
+                                                :name="'gallery_images[' + idx + '][caption]'"
+                                                x-model="photo.caption"
+                                                placeholder="Keterangan singkat (opsional)"
+                                                class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
+                                            >
+                                        </div>
+                                        <div class="sm:col-span-1 flex justify-end">
+                                            <button type="button" @click="removePhoto(idx)" class="px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg">&times;</button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
                         <div class="pt-4 border-t border-slate-100 space-y-3">
                             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Musik Latar</h3>
                             @php

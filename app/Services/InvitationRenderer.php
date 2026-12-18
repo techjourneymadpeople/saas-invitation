@@ -50,6 +50,8 @@ class InvitationRenderer
                 'sessions' => $cached['sessions'] ?? collect(),
                 'approved_wishes' => $cached['approved_wishes'] ?? [],
                 'gift_accounts' => $cached['gift_accounts'] ?? [],
+                'gallery' => $cached['gallery'] ?? [],
+                'gallery_layout' => $cached['gallery_layout'] ?? 'masonry',
                 'music' => $cached['music'] ?? null,
                 'is_demo' => false,
             ]);
@@ -125,6 +127,13 @@ class InvitationRenderer
         $compiled = $this->tokenService->replaceTokens($rewritten, $sampleData);
         $sanitized = $this->sanitizer->sanitizePackHtml($compiled, $publicPrefix);
 
+        $demoGallery = $sampleData['gallery'] ?? [
+            ['url' => 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80', 'caption' => 'Momen Bahagia'],
+            ['url' => 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=800&q=80', 'caption' => 'Pre-Wedding'],
+            ['url' => 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=800&q=80', 'caption' => 'Cincin Pernikahan'],
+            ['url' => 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=800&q=80', 'caption' => 'Bersama'],
+        ];
+
         $hydrated = $this->hydrateDataBlocks($sanitized, [
             'invitation' => null,
             'event' => null,
@@ -133,6 +142,8 @@ class InvitationRenderer
             'sessions' => collect(),
             'approved_wishes' => [],
             'gift_accounts' => [],
+            'gallery' => $demoGallery,
+            'gallery_layout' => $sampleData['gallery_layout'] ?? 'masonry',
             'music' => null,
             'is_demo' => true,
         ]);
@@ -255,6 +266,8 @@ class InvitationRenderer
             'pack_js_urls' => $packJsUrls,
             'token_data' => $tokenData,
             'music' => $content['music'] ?? null,
+            'gallery' => $content['gallery'] ?? [],
+            'gallery_layout' => $content['gallery_layout'] ?? 'masonry',
             'sessions' => $event ? $event->sessions : collect(),
             'approved_wishes' => $approvedWishes,
             'gift_accounts' => $giftAccounts,
@@ -319,8 +332,15 @@ class InvitationRenderer
     protected function hydrateDataBlocks(string $html, array $context): string
     {
         return (string) preg_replace_callback(
-            '/<div\b[^>]*\bdata-block=["\']([a-z0-9_\-]+)["\'][^>]*>\s*<\/div>/i',
-            fn (array $match) => $this->renderDynamicBlock($match[1], $context),
+            '/<div\b([^>]*)\bdata-block=["\']([a-z0-9_\-]+)["\']([^>]*)>\s*<\/div>/i',
+            function (array $match) use ($context): string {
+                $attrs = $match[1].' '.$match[3];
+                if (preg_match('/\bdata-layout=["\']([a-z0-9_\-]+)["\']/i', $attrs, $layoutMatch)) {
+                    $context['block_layout'] = $layoutMatch[1];
+                }
+
+                return $this->renderDynamicBlock($match[2], $context);
+            },
             $html
         );
     }
@@ -376,6 +396,13 @@ class InvitationRenderer
             'gift' => Blade::render(
                 '<x-invitation.gift :accounts="$accounts" />',
                 ['accounts' => $context['gift_accounts'] ?? []]
+            ),
+            'gallery' => Blade::render(
+                '<x-invitation.gallery :layout="$layout" :images="$images" />',
+                [
+                    'layout' => $context['block_layout'] ?? ($context['gallery_layout'] ?? 'masonry'),
+                    'images' => $context['gallery'] ?? [],
+                ]
             ),
             'qr_ticket', 'qr-ticket' => Blade::render(
                 '<x-invitation.qr-ticket :guest="$guest" />',
