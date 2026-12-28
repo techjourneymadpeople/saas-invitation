@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\TemplateSanitizer;
+use App\Services\HtmlSanitizer;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -73,7 +73,7 @@ class InvitationDynamicBlocksTest extends TestCase
 
     public function test_sanitizer_preserves_custom_component_data_attributes_and_flow_styles(): void
     {
-        $sanitizer = app(TemplateSanitizer::class);
+        $sanitizer = app(HtmlSanitizer::class);
 
         $html = '
             <section data-block="cover" data-variant="centered" data-title="{{couple.names}}" data-cta="Buka" style="display: flex; flex-direction: column; padding: 24px 16px;">

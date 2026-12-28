@@ -6,7 +6,7 @@ use DOMDocument;
 use DOMElement;
 use DOMNode;
 
-class TemplateSanitizer
+class HtmlSanitizer
 {
     /**
      * Daftar tag HTML yang diizinkan (allowlist).

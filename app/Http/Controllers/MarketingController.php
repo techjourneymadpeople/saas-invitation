@@ -2,20 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\TemplateStatus;
 use App\Http\Requests\StoreContactLeadRequest;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\Lead;
 use App\Models\Menu;
 use App\Models\Plan;
-use App\Models\Template;
 use App\Models\TemplateCategory;
 use App\Models\User;
 use App\Notifications\NewLeadNotification;
-use App\Services\InvitationRenderer;
+use App\Services\HtmlSanitizer;
 use App\Services\MarketingCacheService;
-use App\Services\TemplateSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,11 +31,7 @@ class MarketingController extends Controller
     {
         $html = Cache::remember($this->cacheService->key('home'), now()->addMinutes(30), function (): string {
             $plans = Plan::active()->orderBy('price')->limit(3)->get();
-            $templates = Template::where('status', TemplateStatus::Published)
-                ->with('currentVersion')
-                ->latest()
-                ->limit(3)
-                ->get();
+            $templates = collect();
             $articles = Article::with('category')
                 ->published()
                 ->latest('published_at')
@@ -84,20 +77,7 @@ class MarketingController extends Controller
         $cacheKey = $this->cacheService->key('templates:'.md5($category.'|'.$designStyle));
 
         $html = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($category, $designStyle): string {
-            $query = Template::where('status', TemplateStatus::Published)
-                ->whereNotNull('current_version_id')
-                ->with('currentVersion')
-                ->orderBy('name');
-
-            if ($category !== '') {
-                $query->where('category', $category);
-            }
-
-            if ($designStyle !== '') {
-                $query->where('design_style', $designStyle);
-            }
-
-            $templates = $query->get();
+            $templates = collect();
             $categories = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_EVENT);
             $designStyles = TemplateCategory::optionsForGroup(TemplateCategory::GROUP_STYLE);
 
@@ -110,77 +90,18 @@ class MarketingController extends Controller
         return response($html);
     }
 
-    public function demoTemplate(string $slug, InvitationRenderer $renderer): Response
+    public function demoTemplate(string $slug): RedirectResponse
     {
-        $template = Template::where('status', TemplateStatus::Published)
-            ->with('currentVersion')
-            ->where('slug', $slug)
-            ->firstOrFail();
-
-        $version = $template->currentVersion;
-        if (! $version) {
-            abort(404);
-        }
-
-        // Data contoh statis khusus demo (tanpa menyentuh data tamu atau tenant nyata)
-        $sampleData = [
-            'couple' => [
-                'names' => 'Rina & Budi',
-                'photo' => 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
-            ],
-            'event' => [
-                'title' => 'Walimatul Ursy',
-                'starts_at' => now()->addDays(14)->toIso8601String(),
-                'location' => 'Gedung Nusantara, Jakarta',
-            ],
-            'invitation' => [
-                'greeting' => 'Dengan memohon rahmat Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i pada hari bahagia kami.',
-            ],
-            'guest' => [
-                'name' => 'Tamu Undangan (Demo)',
-            ],
-        ];
-
-        $projectData = is_array($version->project_data) ? $version->project_data : [];
-        if (! empty($projectData['sample']) && is_array($projectData['sample'])) {
-            $sampleData = array_replace_recursive($sampleData, $projectData['sample']);
-        }
-
-        $rendered = $renderer->renderPackDemo($version, $sampleData);
-
-        return response()->view('marketing.demo', array_merge(
-            $this->sharedNavigation(),
-            [
-                'template' => $template,
-                'driver' => $rendered['driver'],
-                'packCssUrls' => $rendered['pack_css_urls'],
-                'packJsUrls' => $rendered['pack_js_urls'],
-                'packJsonData' => $rendered['json_data'],
-                'renderedHtml' => $rendered['html'],
-                'renderedCss' => $rendered['css'],
-                'sampleData' => $sampleData,
-            ]
-        ));
+        return redirect()
+            ->route('marketing.templates')
+            ->with('info', 'Galeri template sedang dalam pembaruan.');
     }
 
     public function useTemplate(Request $request, string $slug): RedirectResponse
     {
-        $template = Template::where('status', TemplateStatus::Published)
-            ->whereNotNull('current_version_id')
-            ->where('slug', $slug)
-            ->firstOrFail();
-
-        $request->session()->put('selected_template_id', $template->id);
-
-        if ($request->user()) {
-            return redirect()
-                ->route('app.events.create')
-                ->with('success', "Template '{$template->name}' dipilih. Lanjutkan membuat acara Anda.");
-        }
-
         return redirect()
-            ->route('register')
-            ->with('info', "Daftar akun untuk langsung menggunakan template '{$template->name}'.");
+            ->route('marketing.templates')
+            ->with('info', 'Galeri template sedang dalam pembaruan.');
     }
 
     public function blog(Request $request): Response
@@ -220,7 +141,7 @@ class MarketingController extends Controller
                 ->where('slug', $slug)
                 ->firstOrFail();
 
-            $sanitizedContent = app(TemplateSanitizer::class)->sanitizeHtml((string) $article->content);
+            $sanitizedContent = app(HtmlSanitizer::class)->sanitizeHtml((string) $article->content);
 
             return view('marketing.blog.show', array_merge(
                 $this->sharedNavigation(),
@@ -276,9 +197,7 @@ class MarketingController extends Controller
                 ->latest('updated_at')
                 ->get(['slug', 'updated_at']);
 
-            $templates = Template::where('status', TemplateStatus::Published)
-                ->latest('updated_at')
-                ->get(['slug', 'updated_at']);
+            $templates = collect();
 
             return view('marketing.sitemap', compact('articles', 'templates'))->render();
         });

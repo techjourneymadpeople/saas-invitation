@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\TemplateSanitizer;
+use App\Services\HtmlSanitizer;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -59,7 +59,7 @@ class InvitationInteractiveBlocksTest extends TestCase
 
     public function test_sanitizer_preserves_new_interactive_block_attributes(): void
     {
-        $sanitizer = app(TemplateSanitizer::class);
+        $sanitizer = app(HtmlSanitizer::class);
 
         $html = '
             <section data-block="rsvp" data-allow-maybe="1"></section>

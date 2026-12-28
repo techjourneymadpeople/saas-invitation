@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\EventStatus;
 use App\Enums\EventType;
 use App\Models\Event;
-use App\Models\Template;
 use Tests\Concerns\CreatesTenantUsers;
 use Tests\TestCase;
 
@@ -15,8 +14,6 @@ class InvitationPublishAndUnavailableTest extends TestCase
 
     public function test_completeness_validation_blocks_incomplete_publish_and_allows_complete_publish_and_unpublish(): void
     {
-        $template = $this->createPublishedTemplate(['slug' => 'klasik-emas']);
-
         ['user' => $user, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($user, $tenant);
 
@@ -32,18 +29,17 @@ class InvitationPublishAndUnavailableTest extends TestCase
         $invitation = $event->invitations()->create([
             'title' => 'Undangan Tari & Dimas',
             'slug' => 'tari-dimas-2026',
-            'template_version_id' => $template->current_version_id,
             'content' => [],
             'is_published' => false,
         ]);
 
-        // Gagal terbit karena belum ada sesi dan field wajib template belum diisi
+        // Gagal terbit karena belum ada sesi dan konten wajib belum diisi
         $this->post(route('app.events.invitation.publish', $event))
             ->assertSessionHasErrors(['publish']);
 
         $this->assertFalse($invitation->fresh()->is_published);
 
-        // Tambahkan sesi dan isi field wajib dari template
+        // Tambahkan sesi dan isi tema & nama mempelai
         $event->sessions()->create([
             'title' => 'Akad Nikah',
             'starts_at' => now()->addDays(20),
@@ -51,15 +47,12 @@ class InvitationPublishAndUnavailableTest extends TestCase
             'sort' => 1,
         ]);
 
-        $requiredContent = [];
-        foreach ($template->currentVersion->fields ?? [] as $field) {
-            $key = (string) ($field['key'] ?? '');
-            if ($key === '' || str_starts_with($key, 'guest.')) {
-                continue;
-            }
-            data_set($requiredContent, $key, 'Nilai Wajib Terisi');
-        }
-        $invitation->update(['content' => $requiredContent]);
+        $invitation->update([
+            'content' => [
+                'theme' => 'classic-gold',
+                'host_names' => 'Tari & Dimas',
+            ],
+        ]);
 
         // Sekarang berhasil terbit & event status otomatis menjadi published
         $this->post(route('app.events.invitation.publish', $event))

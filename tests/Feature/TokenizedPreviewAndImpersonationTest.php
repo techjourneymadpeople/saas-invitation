@@ -28,8 +28,6 @@ class TokenizedPreviewAndImpersonationTest extends TestCase
 
     public function test_flexible_tokenized_preview_allows_draft_viewing_and_revocation(): void
     {
-        $template = $this->createPublishedTemplate();
-
         ['user' => $owner, 'tenant' => $tenant] = $this->createTenantWithUser();
 
         $event = Event::create([
@@ -44,7 +42,6 @@ class TokenizedPreviewAndImpersonationTest extends TestCase
         $invitation = Invitation::create([
             'tenant_id' => $tenant->id,
             'event_id' => $event->id,
-            'template_version_id' => $template->current_version_id,
             'title' => 'Undangan Sari & Andi',
             'slug' => 'sari-andi-preview',
             'content' => ['couple' => ['names' => 'Sari & Andi']],

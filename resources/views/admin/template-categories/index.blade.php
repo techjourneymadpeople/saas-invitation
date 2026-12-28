@@ -4,8 +4,8 @@
         subtitle="Kelola Kategori Utama (Jenis Acara) dan Sub-Kategori (Gaya Desain) secara dinamis."
     >
         <x-slot:actions>
-            <x-button href="{{ route('admin.templates.index') }}" variant="ghost" size="sm">
-                &larr; Kembali ke Template
+            <x-button href="{{ route('admin.dashboard') }}" variant="ghost" size="sm">
+                &larr; Dashboard
             </x-button>
         </x-slot:actions>
     </x-page-header>

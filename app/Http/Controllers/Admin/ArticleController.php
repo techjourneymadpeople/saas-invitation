@@ -7,7 +7,7 @@ use App\Http\Requests\Admin\StoreArticleRequest;
 use App\Http\Requests\Admin\UpdateArticleRequest;
 use App\Models\Article;
 use App\Models\Category;
-use App\Services\TemplateSanitizer;
+use App\Services\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -81,7 +81,7 @@ class ArticleController extends Controller
 
         $validated['user_id'] = $request->user()->id;
         $validated['slug'] = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
-        $validated['content'] = app(TemplateSanitizer::class)->sanitizeHtml((string) $validated['content']);
+        $validated['content'] = app(HtmlSanitizer::class)->sanitizeHtml((string) $validated['content']);
         $validated['noindex'] = $request->boolean('noindex', false);
 
         // Parse tags (comma-separated string or array)
@@ -135,7 +135,7 @@ class ArticleController extends Controller
         $validated = $request->validated();
 
         $validated['slug'] = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
-        $validated['content'] = app(TemplateSanitizer::class)->sanitizeHtml((string) $validated['content']);
+        $validated['content'] = app(HtmlSanitizer::class)->sanitizeHtml((string) $validated['content']);
         $validated['noindex'] = $request->boolean('noindex', false);
 
         // Parse tags

@@ -2,22 +2,18 @@
 
 namespace Tests\Feature;
 
-use App\Enums\TemplateStatus;
-use App\Models\Template;
-use App\Models\User;
-use App\Services\TemplateSanitizer;
-use Spatie\Permission\PermissionRegistrar;
+use App\Services\HtmlSanitizer;
 use Tests\TestCase;
 
-class TemplateSanitizerTest extends TestCase
+class HtmlSanitizerTest extends TestCase
 {
-    protected TemplateSanitizer $sanitizer;
+    protected HtmlSanitizer $sanitizer;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->sanitizer = app(TemplateSanitizer::class);
+        $this->sanitizer = app(HtmlSanitizer::class);
     }
 
     public function test_it_strips_dangerous_tags_and_preserves_safe_allowlisted_markup(): void
@@ -139,46 +135,5 @@ class TemplateSanitizerTest extends TestCase
         $this->assertStringNotContainsString('<script', strtolower($clean));
         $this->assertStringNotContainsString('onload', strtolower($clean));
         $this->assertStringContainsString('<circle', $clean);
-    }
-
-    public function test_sanitization_is_enforced_on_save_and_on_render(): void
-    {
-        $admin = User::factory()->create();
-        app(PermissionRegistrar::class)->setPermissionsTeamId(0);
-        $admin->assignRole('super-admin');
-
-        $template = Template::create([
-            'name' => 'Template Sanitasi',
-            'slug' => 'template-sanitasi',
-            'status' => TemplateStatus::Draft,
-            'created_by' => $admin->id,
-        ]);
-        $version = $template->versions()->create(['version' => 1, 'project_data' => ['pages' => []]]);
-
-        // 1. Sanitasi HTML & CSS melalui TemplateSanitizer (termasuk preservasi script pack tepercaya)
-        $sanitizer = app(TemplateSanitizer::class);
-        $sanitizedPack = $sanitizer->sanitizePackHtml(
-            '<section onclick="alert(1)"><h1>Halo</h1><script>alert(2)</script><script src="/storage/template-packs/demo/v1/js/main.js" defer></script></section>',
-            '/storage/template-packs/demo/v1'
-        );
-
-        $this->assertStringNotContainsString('alert(2)', $sanitizedPack);
-        $this->assertStringNotContainsString('onclick', strtolower($sanitizedPack));
-        $this->assertStringContainsString('<h1>Halo</h1>', $sanitizedPack);
-        $this->assertStringContainsString('/storage/template-packs/demo/v1/js/main.js', $sanitizedPack);
-
-        // 2. Sanitasi ulang saat render (mis. jika data mentah di DB diubah langsung)
-        $version->forceFill([
-            'html' => '<p>Aman</p><script>alert("db-xss")</script>',
-            'css' => 'p { font-size: 14px; behavior: url(xss.htc); }',
-        ])->save();
-
-        $renderedHtml = $version->sanitizedHtml();
-        $renderedCss = $version->sanitizedCss();
-
-        $this->assertStringNotContainsString('<script', strtolower($renderedHtml));
-        $this->assertStringContainsString('<p>Aman</p>', $renderedHtml);
-        $this->assertStringNotContainsString('behavior', strtolower($renderedCss));
-        $this->assertStringContainsString('font-size: 14px', $renderedCss);
     }
 }

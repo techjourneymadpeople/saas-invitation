@@ -4,14 +4,12 @@ namespace App\Http\Controllers\App;
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
-use App\Enums\TemplateStatus;
 use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\App\StoreEventRequest;
 use App\Http\Requests\App\UpdateEventRequest;
 use App\Models\Event;
 use App\Models\Invitation;
-use App\Models\Template;
 use App\Services\InvitationPublishService;
 use App\Services\QuotaService;
 use Illuminate\Http\RedirectResponse;
@@ -38,18 +36,11 @@ class EventController extends Controller
     {
         Gate::authorize('create', Event::class);
 
-        $selectedTemplate = null;
-        if ($templateId = session('selected_template_id')) {
-            $selectedTemplate = Template::where('status', TemplateStatus::Published)
-                ->whereNotNull('current_version_id')
-                ->find((int) $templateId);
-        }
-
         return view('app.events.create', [
             'eventTypes' => EventType::options(),
             'eventStatuses' => EventStatus::options(),
             'timezones' => $this->timezoneOptions(),
-            'selectedTemplate' => $selectedTemplate,
+            'selectedTemplate' => null,
         ]);
     }
 
@@ -71,23 +62,9 @@ class EventController extends Controller
             ? $data['slug']
             : $this->generateUniqueEventSlug($data['name']);
 
-        $selectedTemplateVersionId = null;
-        if ($templateId = $request->session()->pull('selected_template_id')) {
-            $template = Template::where('status', TemplateStatus::Published)
-                ->whereNotNull('current_version_id')
-                ->find((int) $templateId);
+        $request->session()->forget('selected_template_id');
 
-            if ($template) {
-                try {
-                    $quotaService->ensureCanUseTemplate($template);
-                    $selectedTemplateVersionId = $template->current_version_id;
-                } catch (QuotaExceededException) {
-                    // Tetap izinkan pembuatan acara tanpa template premium jika paket belum mendukung
-                }
-            }
-        }
-
-        $event = DB::transaction(function () use ($data, $slug, $selectedTemplateVersionId): Event {
+        $event = DB::transaction(function () use ($data, $slug): Event {
             $event = Event::create([
                 'name' => $data['name'],
                 'type' => $data['type'],
@@ -104,7 +81,7 @@ class EventController extends Controller
             $event->invitations()->create([
                 'title' => $event->name,
                 'slug' => $invitationSlug,
-                'template_version_id' => $selectedTemplateVersionId,
+                'template_version_id' => null,
                 'content' => [
                     'theme' => 'classic-gold',
                     'host_names' => '',
@@ -125,7 +102,7 @@ class EventController extends Controller
     {
         Gate::authorize('view', $event);
 
-        $event->load(['sessions', 'primaryInvitation.templateVersion']);
+        $event->load(['sessions', 'primaryInvitation']);
         $invitation = $event->primaryInvitation;
 
         return view('app.events.show', [

@@ -81,56 +81,12 @@ class TemplateCategoryManagementTest extends TestCase
         $this->assertSame('Botanical & Floral', $created->fresh()->name);
     }
 
-    public function test_template_creation_validates_against_dynamic_categories_and_public_gallery_filters(): void
+    public function test_categories_can_be_used_as_options(): void
     {
-        Storage::fake('public');
+        $events = \App\Models\TemplateCategory::optionsForGroup(\App\Models\TemplateCategory::GROUP_EVENT);
+        $styles = \App\Models\TemplateCategory::optionsForGroup(\App\Models\TemplateCategory::GROUP_STYLE);
 
-        $admin = User::factory()->create();
-        app(PermissionRegistrar::class)->setPermissionsTeamId(0);
-        $admin->assignRole('admin');
-
-        // Kategori & gaya tidak terdaftar ditolak
-        $this->actingAs($admin)
-            ->post(route('admin.templates.store'), [
-                'name' => 'Template Tidak Valid',
-                'category' => 'kategori-ngawur',
-                'design_style' => 'gaya-ngawur',
-            ])
-            ->assertSessionHasErrors(['category', 'design_style']);
-
-        // Kategori & gaya valid diterima
-        $this->actingAs($admin)
-            ->post(route('admin.templates.store'), [
-                'name' => 'Template Khitan Minimalis',
-                'category' => 'khitan',
-                'design_style' => 'minimalist',
-            ])
-            ->assertRedirect();
-
-        $this->assertDatabaseHas('templates', [
-            'name' => 'Template Khitan Minimalis',
-            'category' => 'khitan',
-            'design_style' => 'minimalist',
-        ]);
-
-        // Buat 2 template terbit untuk uji filter ganda di galeri publik /template
-        $this->createPublishedTemplate([
-            'name' => 'Klasik Emas Nusantara',
-            'slug' => 'classic-gold',
-            'category' => 'wedding',
-            'design_style' => 'luxury',
-        ]);
-        $this->createPublishedTemplate([
-            'name' => 'Islami Serenity',
-            'slug' => 'islami-serenity',
-            'category' => 'wedding',
-            'design_style' => 'islami-syari',
-        ]);
-
-        $this->get(route('marketing.templates', ['category' => 'wedding', 'design_style' => 'islami-syari']))
-            ->assertStatus(200)
-            ->assertSee('Islami Serenity')
-            ->assertSee('Pernikahan (Wedding)')
-            ->assertDontSee('Klasik Emas Nusantara');
+        $this->assertArrayHasKey('wedding', $events);
+        $this->assertArrayHasKey('minimalist', $styles);
     }
 }

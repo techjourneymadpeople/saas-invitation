@@ -19,60 +19,20 @@
         <!-- Kolom Kiri: Pilih Template & Form Otomatis dari Fields -->
         <div class="lg:col-span-2 space-y-6">
             <x-card title="1. Pilih Template">
-                @if ($templates->isEmpty())
-                    <p class="text-sm text-slate-500">Belum ada template yang diterbitkan oleh admin platform.</p>
-                @else
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        @foreach ($templates as $tpl)
-                            @php
-                                $isSelected = $invitation && (int) $invitation->template_version_id === (int) $tpl->current_version_id;
-                            @endphp
-                            <div class="rounded-2xl border p-4 flex flex-col justify-between gap-3 {{ $isSelected ? 'border-[#00B7FF] bg-[#00B7FF]/5 ring-2 ring-[#00B7FF]/20' : 'border-slate-200 bg-white' }}">
-                                <div class="flex items-start gap-3">
-                                    @if ($tpl->thumbnail_url)
-                                        <img src="{{ $tpl->thumbnail_url }}" alt="{{ $tpl->name }}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" loading="lazy">
-                                    @endif
-                                    <div class="min-w-0">
-                                        <p class="font-bold text-sm text-slate-900 truncate">{{ $tpl->name }}</p>
-                                        <p class="text-xs text-slate-500">
-                                            {{ $tpl->categoryLabel() }}
-                                            @if ($tpl->designStyleLabel())
-                                                &bull; {{ $tpl->designStyleLabel() }}
-                                            @endif
-                                            &bull; v{{ $tpl->currentVersion?->version ?? 1 }}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <form method="POST" action="{{ route('app.events.invitation.template', $event) }}">
-                                    @csrf
-                                    <input type="hidden" name="template_id" value="{{ $tpl->id }}">
-                                    <x-button
-                                        type="submit"
-                                        size="sm"
-                                        variant="{{ $isSelected ? 'primary' : 'secondary' }}"
-                                        class="w-full justify-center"
-                                    >
-                                        {{ $isSelected ? 'Template Aktif' : 'Gunakan Template' }}
-                                    </x-button>
-                                </form>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
+                <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                    Pemilihan template sedang dinonaktifkan sementara karena sistem template sedang diperbarui. Anda tetap dapat mengatur galeri foto pre-wedding dan musik latar di bawah ini.
+                </div>
             </x-card>
 
             <x-card title="2. Isi Data Undangan &amp; Musik Latar">
-                @if (! $invitation?->templateVersion)
-                    <p class="text-sm text-slate-500">Pilih template terlebih dahulu pada langkah 1 untuk menampilkan formulir data otomatis.</p>
+                @if (! $invitation)
+                    <p class="text-sm text-slate-500">Data undangan belum tersedia untuk acara ini.</p>
                 @else
                     <form method="POST" action="{{ route('app.events.invitation.content', $event) }}" class="space-y-4">
                         @csrf
                         @method('PUT')
 
-                        @if (empty($fields))
-                            <p class="text-sm text-slate-500">Template ini belum mendefinisikan token data dinamis.</p>
-                        @else
+                        @if (! empty($fields))
                             <div class="grid grid-cols-1 gap-4">
                                 @foreach ($fields as $field)
                                     @php

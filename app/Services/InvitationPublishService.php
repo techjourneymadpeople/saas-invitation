@@ -110,37 +110,12 @@ class InvitationPublishService
             $errors[] = "Slug '{$invitation->slug}' sudah dipakai undangan lain. Contoh yang tersedia: '{$suggestion}'.";
         }
 
-        if ($invitation->template_version_id !== null) {
-            $version = $invitation->templateVersion;
-            if (! $version) {
-                $errors[] = 'Versi template yang dipilih tidak ditemukan.';
-            } else {
-                $content = $invitation->content ?? [];
-                foreach ($version->fields ?? [] as $field) {
-                    if (! ($field['required'] ?? false)) {
-                        continue;
-                    }
-
-                    $key = (string) ($field['key'] ?? '');
-                    if ($key === '' || str_starts_with($key, 'guest.')) {
-                        continue;
-                    }
-
-                    $value = data_get($content, $key);
-                    if ($value === null || (is_string($value) && trim($value) === '')) {
-                        $label = $field['label'] ?? $key;
-                        $errors[] = "Kolom wajib '{$label}' pada data undangan belum diisi.";
-                    }
-                }
-            }
-        } else {
-            $content = $invitation->content ?? [];
-            if (trim((string) ($content['theme'] ?? '')) === '') {
-                $errors[] = 'Pilih tema atau template undangan terlebih dahulu.';
-            }
-            if (trim((string) ($content['host_names'] ?? '')) === '') {
-                $errors[] = 'Nama mempelai / tuan rumah wajib diisi sebelum menerbitkan undangan.';
-            }
+        $content = $invitation->content ?? [];
+        if (trim((string) ($content['theme'] ?? '')) === '') {
+            $errors[] = 'Pilih tema atau template undangan terlebih dahulu.';
+        }
+        if (trim((string) ($content['host_names'] ?? '')) === '') {
+            $errors[] = 'Nama mempelai / tuan rumah wajib diisi sebelum menerbitkan undangan.';
         }
 
         return $errors;

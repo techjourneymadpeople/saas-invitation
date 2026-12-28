@@ -14,7 +14,6 @@ use App\Models\Order;
 use App\Models\Plan;
 use App\Models\PromoCode;
 use App\Models\PromoRedemption;
-use App\Models\Template;
 use App\Models\User;
 use App\Notifications\NewLeadNotification;
 use App\Services\PromoService;
@@ -32,7 +31,6 @@ class MarketingAndPromoTest extends TestCase
 
     public function test_public_marketing_pages_seo_sitemap_and_dynamic_pricing_render_without_login(): void
     {
-        $this->createPublishedTemplate(['name' => 'Klasik Emas', 'slug' => 'klasik-emas']);
 
         $category = Category::create([
             'name' => 'Tips Acara',
@@ -66,7 +64,7 @@ class MarketingAndPromoTest extends TestCase
         $this->get('/')->assertOk()->assertSee('application/ld+json', false);
         $this->get('/fitur')->assertOk();
         $this->get('/harga')->assertOk()->assertSee('Personal')->assertSee('Offer');
-        $this->get('/template')->assertOk()->assertSee('Klasik Emas');
+        $this->get('/template')->assertOk()->assertSee('Galeri Template Sedang Diperbarui');
         $this->get('/blog')->assertOk()->assertSee($article->title)->assertDontSee($scheduledArticle->title);
         $this->get('/blog/'.$article->slug)
             ->assertOk()
@@ -90,59 +88,13 @@ class MarketingAndPromoTest extends TestCase
         $this->get('/harga')->assertOk()->assertSee('Hubungi Kami');
     }
 
-    public function test_template_demo_does_not_leak_real_data_and_use_template_flows_to_event_creation(): void
+    public function test_template_demo_and_use_redirect_to_placeholder_gallery(): void
     {
-        $template = $this->createPublishedTemplate(['name' => 'Klasik Emas', 'slug' => 'klasik-emas', 'is_premium' => false]);
+        $this->get(route('marketing.templates.demo', 'klasik-emas'))
+            ->assertRedirect(route('marketing.templates'));
 
-        // Buat tamu nyata pada tenant lain untuk memastikan tidak bocor ke demo
-        ['user' => $otherUser, 'tenant' => $otherTenant] = $this->createTenantWithUser();
-        $this->actingAsTenant($otherUser, $otherTenant);
-        $realEvent = Event::create([
-            'name' => 'Acara Rahasia Nyata',
-            'type' => EventType::Wedding,
-            'slug' => 'acara-rahasia-demo-test',
-            'timezone' => 'Asia/Jakarta',
-            'status' => EventStatus::Published,
-        ]);
-        $realEvent->guests()->create(['name' => 'Tamu Rahasia Asli', 'pax' => 1]);
-
-        auth()->logout();
-
-        // Demo publik tidak mengandung nama tamu nyata
-        $this->get(route('marketing.templates.demo', $template->slug))
-            ->assertOk()
-            ->assertSee('Rina &amp; Budi', false)
-            ->assertDontSee('Tamu Rahasia Asli');
-
-        // Klik "Pakai Template Ini" saat guest -> simpan di session & arahkan ke register
-        $this->post(route('marketing.templates.use', $template->slug))
-            ->assertRedirect(route('register'))
-            ->assertSessionHas('selected_template_id', $template->id);
-
-        $settings = app(SystemSettings::class);
-        $settings->allow_registration = true;
-        $settings->save();
-
-        // Register user baru -> otomatis diarahkan ke pembuatan acara & template terpasang
-        $registerResponse = $this->post('/register', [
-            'name' => 'Pengguna Baru Template',
-            'email' => 'template-flow@example.com',
-            'phone' => '081234567891',
-            'password' => 'Password123!',
-            'password_confirmation' => 'Password123!',
-            'terms' => '1',
-        ]);
-        $registerResponse->assertRedirect(route('app.events.create'));
-
-        $this->post(route('app.events.store'), [
-            'name' => 'Acara Dari Galeri',
-            'type' => EventType::Wedding->value,
-            'timezone' => 'Asia/Jakarta',
-            'status' => EventStatus::Draft->value,
-        ])->assertRedirect();
-
-        $createdEvent = Event::where('name', 'Acara Dari Galeri')->firstOrFail();
-        $this->assertSame($template->current_version_id, $createdEvent->primaryInvitation->template_version_id);
+        $this->post(route('marketing.templates.use', 'klasik-emas'))
+            ->assertRedirect(route('marketing.templates'));
     }
 
     public function test_contact_form_saves_lead_notifies_admin_and_blocks_honeypot_spam(): void

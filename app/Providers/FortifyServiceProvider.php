@@ -6,7 +6,6 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
-use App\Models\Template;
 use App\Settings\SystemSettings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -81,17 +80,8 @@ class FortifyServiceProvider extends ServiceProvider
                 }
             }
 
-            $selectedTemplate = null;
-            if (session()->has('selected_template_id')) {
-                try {
-                    $selectedTemplate = Template::query()->find(session('selected_template_id'));
-                } catch (\Throwable $e) {
-                    $selectedTemplate = null;
-                }
-            }
-
             return view('auth.register', [
-                'selectedTemplate' => $selectedTemplate,
+                'selectedTemplate' => null,
             ]);
         });
         Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));

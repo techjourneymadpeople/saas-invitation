@@ -11,7 +11,6 @@ use App\Models\GuestImport;
 use App\Models\MediaFile;
 use App\Models\Plan;
 use App\Models\Subscription;
-use App\Models\Template;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -157,58 +156,13 @@ class PlanAndQuotaEnforcementTest extends TestCase
             ->assertSessionHasErrors(['quota']);
     }
 
-    public function test_media_and_premium_template_quotas_are_enforced_and_isolated_per_tenant(): void
+    public function test_media_quotas_are_enforced_and_isolated_per_tenant(): void
     {
         Storage::fake('public');
-        $freeTemplate = $this->createPublishedTemplate(['is_premium' => false]);
-        $premiumTemplate = $this->createPublishedTemplate(['name' => 'Islami Premium', 'is_premium' => true]);
-
-        // Tenant A berlangganan Personal (premium_templates = true)
-        ['user' => $userA, 'tenant' => $tenantA] = $this->createTenantWithUser();
-        $this->actingAsTenant($userA, $tenantA);
-
-        $personalPlan = Plan::where('slug', 'personal')->firstOrFail();
-        Subscription::create([
-            'tenant_id' => $tenantA->id,
-            'plan_id' => $personalPlan->id,
-            'status' => SubscriptionStatus::Active,
-            'starts_at' => now()->subDay(),
-            'ends_at' => now()->addDays(30),
-        ]);
-
-        $eventA = Event::create([
-            'name' => 'Acara Tenant A',
-            'type' => EventType::Wedding,
-            'slug' => 'acara-tenant-a-quota',
-            'timezone' => 'Asia/Jakarta',
-            'status' => EventStatus::Draft,
-        ]);
-
-        // Tenant A bisa memilih template premium
-        $this->post(route('app.events.invitation.template', $eventA), [
-            'template_id' => $premiumTemplate->id,
-        ])->assertRedirect()->assertSessionHasNoErrors();
 
         // Tenant B tetap pakai starter-free (tidak ikut terpengaruh langganan Tenant A)
         ['user' => $userB, 'tenant' => $tenantB] = $this->createTenantWithUser();
         $this->actingAsTenant($userB, $tenantB);
-
-        $eventB = Event::create([
-            'name' => 'Acara Tenant B',
-            'type' => EventType::Wedding,
-            'slug' => 'acara-tenant-b-quota',
-            'timezone' => 'Asia/Jakarta',
-            'status' => EventStatus::Draft,
-        ]);
-
-        // Tenant B ditolak memilih template premium, tapi boleh memilih template gratis
-        $this->post(route('app.events.invitation.template', $eventB), [
-            'template_id' => $premiumTemplate->id,
-        ])->assertSessionHasErrors(['template_id', 'quota']);
-
-        $this->post(route('app.events.invitation.template', $eventB), [
-            'template_id' => $freeTemplate->id,
-        ])->assertRedirect()->assertSessionHasNoErrors();
 
         // Penuhi kapasitas media Tenant B (starter-free = 20 MB)
         MediaFile::create([

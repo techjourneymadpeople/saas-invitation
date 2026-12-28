@@ -4,10 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
-use App\Enums\TemplateStatus;
 use App\Models\Event;
 use App\Models\MusicTrack;
-use App\Models\Template;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -18,11 +16,10 @@ class InvitationCustomizationTest extends TestCase
 {
     use CreatesTenantUsers;
 
-    public function test_tenant_can_select_template_fill_auto_form_choose_or_upload_music_and_preview_real_data(): void
+    public function test_tenant_can_customize_gallery_and_music_and_preview_with_placeholder_template(): void
     {
         Storage::fake('public');
         $this->seed(PlanSeeder::class);
-        $this->createPublishedTemplate(['slug' => 'klasik-emas']);
 
         $platformTrack = MusicTrack::create([
             'tenant_id' => null,
@@ -55,45 +52,16 @@ class InvitationCustomizationTest extends TestCase
             'sort' => 1,
         ]);
 
-        $template = Template::where('slug', 'klasik-emas')->firstOrFail();
-
-        // 1. Pilih template
-        $this->actingAsTenant($user, $tenant)
-            ->post(route('app.events.invitation.template', $event), [
-                'template_id' => $template->id,
-            ])
-            ->assertRedirect(route('app.events.invitation.customize', $event));
-
-        $this->assertSame($template->current_version_id, $invitation->fresh()->template_version_id);
-
-        // 2. Halaman customize merender form otomatis dari fields
+        // 1. Halaman customize tampil dengan info placeholder template & daftar musik
         $editPage = $this->actingAsTenant($user, $tenant)
             ->get(route('app.events.invitation.customize', $event));
         $editPage->assertStatus(200);
-        $editPage->assertSee('fields[couple][names]', false);
         $editPage->assertSee('Lagu Romantis Platform');
+        $editPage->assertSee('Galeri Foto Pre-Wedding');
 
-        // 3. Simpan content sesuai tipe field + pilih musik pustaka platform
+        // 2. Simpan gallery & pilih musik pustaka platform
         $this->actingAsTenant($user, $tenant)
             ->put(route('app.events.invitation.content', $event), [
-                'fields' => [
-                    'couple' => [
-                        'names' => 'Rina & Budi',
-                        'photo' => '/images/couple.webp',
-                        'bride' => 'Rina Wijaya',
-                        'groom' => 'Budi Santoso',
-                    ],
-                    'event' => [
-                        'title' => 'Walimatul Ursy',
-                        'starts_at' => '2027-01-10T08:00',
-                        'location' => 'Masjid Istiqlal Jakarta',
-                        'map_url' => 'https://maps.google.com/?q=-6.1702,106.8314',
-                    ],
-                    'invitation' => [
-                        'greeting' => 'Assalamualaikum Warahmatullahi Wabarakatuh.',
-                        'story' => 'Kisah perjalanan kami.',
-                    ],
-                ],
                 'gallery_layout' => 'carousel',
                 'gallery_images' => [
                     ['url' => 'https://images.unsplash.com/photo-1519741497674-611481863552', 'caption' => 'Prewed 1'],
@@ -106,13 +74,12 @@ class InvitationCustomizationTest extends TestCase
             ->assertRedirect(route('app.events.invitation.customize', $event));
 
         $invitation->refresh();
-        $this->assertSame('Rina & Budi', data_get($invitation->content, 'couple.names'));
         $this->assertSame('carousel', data_get($invitation->content, 'gallery_layout'));
         $this->assertCount(2, data_get($invitation->content, 'gallery', []));
         $this->assertSame($platformTrack->id, data_get($invitation->content, 'music.track_id'));
         $this->assertSame('/audio/platform-romantis.mp3', data_get($invitation->content, 'music.url'));
 
-        // 4. Unggah musik sendiri milik tenant
+        // 3. Unggah musik sendiri milik tenant
         $audioFile = UploadedFile::fake()->create('lagu-saya.mp3', 512, 'audio/mpeg');
         $this->actingAsTenant($user, $tenant)
             ->post(route('app.events.invitation.music', $event), [
@@ -126,19 +93,15 @@ class InvitationCustomizationTest extends TestCase
         $this->assertNotNull($uploadedTrack);
         $this->assertSame($uploadedTrack->id, data_get($invitation->fresh()->content, 'music.track_id'));
 
-        // 5. Pratinjau dengan data asli
+        // 4. Pratinjau tetap merender tanpa error
         $preview = $this->actingAsTenant($user, $tenant)
             ->get(route('app.events.invitation.preview', [$event, 'width' => 360]));
         $preview->assertStatus(200);
-        $preview->assertSee('Rina &amp; Budi', false);
-        $preview->assertSee('Akad Nikah');
         $preview->assertSee('Lagu Kustom Kami');
     }
 
-    public function test_content_validation_enforces_field_types_and_rejects_draft_templates(): void
+    public function test_content_validation_enforces_gallery_layout(): void
     {
-        $this->createPublishedTemplate(['slug' => 'klasik-emas']);
-
         ['user' => $user, 'tenant' => $tenant] = $this->createTenantWithUser();
         $this->actingAsTenant($user, $tenant);
 
@@ -149,40 +112,17 @@ class InvitationCustomizationTest extends TestCase
             'timezone' => 'Asia/Jakarta',
             'status' => EventStatus::Draft,
         ]);
-        $template = Template::where('slug', 'klasik-emas')->firstOrFail();
         $event->invitations()->create([
             'title' => 'Undangan Validasi',
             'slug' => 'undangan-uji-validasi-content',
-            'template_version_id' => $template->current_version_id,
             'content' => [],
         ]);
 
-        // Template draft tidak dapat dipilih
-        $draftTemplate = Template::create([
-            'name' => 'Template Draft',
-            'slug' => 'template-draft-saja',
-            'status' => TemplateStatus::Draft,
-        ]);
-        $this->actingAsTenant($user, $tenant)
-            ->post(route('app.events.invitation.template', $event), ['template_id' => $draftTemplate->id])
-            ->assertSessionHasErrors(['template_id']);
-
-        // Validasi tipe field (url tidak valid, datetime tidak valid, required kosong)
         $this->actingAsTenant($user, $tenant)
             ->put(route('app.events.invitation.content', $event), [
-                'fields' => [
-                    'couple' => ['names' => ''],
-                    'event' => [
-                        'starts_at' => 'bukan-tanggal',
-                        'map_url' => 'bukan-url',
-                    ],
-                ],
+                'gallery_layout' => 'layout-ngawur',
             ])
-            ->assertSessionHasErrors([
-                'fields.couple.names',
-                'fields.event.starts_at',
-                'fields.event.map_url',
-            ]);
+            ->assertSessionHasErrors(['gallery_layout']);
     }
 
     public function test_tenant_a_cannot_customize_preview_or_use_music_from_tenant_b(): void

@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\TemplateStatus;
-use App\Models\Template;
 use App\Models\User;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -20,7 +18,7 @@ class PlatformRoleMatrixTest extends TestCase
         $this->actingAs($superAdmin)->get(route('admin.backups.index'))->assertOk();
         $this->actingAs($superAdmin)->get(route('admin.settings.index'))->assertOk();
         $this->actingAs($superAdmin)->get(route('admin.plans.index'))->assertOk();
-        $this->actingAs($superAdmin)->get(route('admin.templates.index'))->assertOk();
+        $this->actingAs($superAdmin)->get(route('admin.template-categories.index'))->assertOk();
     }
 
     public function test_operational_admin_can_manage_operations_and_users_but_cannot_access_system_config(): void
@@ -35,7 +33,7 @@ class PlatformRoleMatrixTest extends TestCase
         $this->actingAs($admin)->get(route('admin.plans.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.orders.index'))->assertOk();
         $this->actingAs($admin)->get(route('admin.promos.index'))->assertOk();
-        $this->actingAs($admin)->get(route('admin.templates.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.template-categories.index'))->assertOk();
 
         // Tidak boleh konfigurasi sistem
         $this->actingAs($admin)->get(route('admin.roles.index'))->assertForbidden();
@@ -51,17 +49,7 @@ class PlatformRoleMatrixTest extends TestCase
         app(PermissionRegistrar::class)->setPermissionsTeamId(0);
 
         $this->actingAs($editor)->get(route('admin.dashboard'))->assertOk();
-        $this->actingAs($editor)->get(route('admin.templates.index'))->assertOk();
-
-        $template = Template::create([
-            'name' => 'Template Editor Uji',
-            'slug' => 'template-editor-uji',
-            'status' => TemplateStatus::Draft,
-        ]);
-
-        $this->actingAs($editor)
-            ->delete(route('admin.templates.destroy', $template))
-            ->assertRedirect(route('admin.templates.index'));
+        $this->actingAs($editor)->get(route('admin.template-categories.index'))->assertOk();
 
         // Tidak boleh akses artikel, user, order, role, atau pengaturan
         $this->actingAs($editor)->get(route('admin.articles.index'))->assertForbidden();
@@ -78,7 +66,7 @@ class PlatformRoleMatrixTest extends TestCase
 
         $this->assertTrue($user->hasRole('user'));
         $this->actingAs($user)->get(route('admin.dashboard'))->assertForbidden();
-        $this->actingAs($user)->get(route('admin.templates.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('admin.template-categories.index'))->assertForbidden();
 
         $this->actingAs($user)->get(route('app.dashboard'))->assertOk();
     }

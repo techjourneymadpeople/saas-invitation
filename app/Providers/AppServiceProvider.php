@@ -7,7 +7,6 @@ use App\Models\Article;
 use App\Models\Category;
 use App\Models\Menu;
 use App\Models\Plan;
-use App\Models\Template;
 use App\Services\MarketingCacheService;
 use App\Settings\AdminBrandingSettings;
 use App\Settings\LocalizationSettings;
@@ -175,7 +174,6 @@ class AppServiceProvider extends ServiceProvider
             Category::class,
             Menu::class,
             Plan::class,
-            Template::class,
         ] as $modelClass) {
             $modelClass::saved($invalidateMarketing);
             $modelClass::deleted($invalidateMarketing);

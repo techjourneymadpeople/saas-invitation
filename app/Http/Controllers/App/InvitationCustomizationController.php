@@ -2,19 +2,16 @@
 
 namespace App\Http\Controllers\App;
 
-use App\Enums\TemplateStatus;
 use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\App\SelectInvitationTemplateRequest;
 use App\Http\Requests\App\UpdateInvitationContentRequest;
 use App\Http\Requests\App\UploadInvitationMusicRequest;
 use App\Models\Event;
 use App\Models\MusicTrack;
-use App\Models\Template;
 use App\Services\InvitationPublishService;
+use App\Services\InvitationRenderer;
 use App\Services\MediaService;
 use App\Services\QuotaService;
-use App\Services\TemplateTokenService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,21 +24,17 @@ class InvitationCustomizationController extends Controller
     {
         Gate::authorize('update', $event);
 
-        $event->load(['primaryInvitation.templateVersion.template', 'sessions']);
+        $event->load(['primaryInvitation', 'sessions']);
         $invitation = $event->primaryInvitation;
 
-        $templates = Template::where('status', TemplateStatus::Published)
-            ->whereNotNull('current_version_id')
-            ->with('currentVersion')
-            ->orderBy('name')
-            ->get();
+        $templates = collect();
 
         $musicTracks = MusicTrack::availableForTenant((int) $event->tenant_id)
             ->orderByRaw('tenant_id IS NULL DESC')
             ->orderBy('title')
             ->get();
 
-        $fields = $invitation?->templateVersion?->fields ?? [];
+        $fields = [];
 
         return view('app.invitations.edit', [
             'event' => $event,
@@ -50,50 +43,17 @@ class InvitationCustomizationController extends Controller
             'fields' => $fields,
             'musicTracks' => $musicTracks,
             'publishMissing' => $publishService->validateCompleteness($event, $invitation),
+            'templateSystemDisabled' => true,
         ]);
     }
 
-    public function selectTemplate(
-        SelectInvitationTemplateRequest $request,
-        Event $event,
-        QuotaService $quotaService,
-    ): RedirectResponse {
+    public function selectTemplate(Request $request, Event $event): RedirectResponse
+    {
         Gate::authorize('update', $event);
-
-        $template = Template::where('status', TemplateStatus::Published)
-            ->with('currentVersion')
-            ->findOrFail($request->integer('template_id'));
-
-        try {
-            $quotaService->ensureCanUseTemplate($template, (int) $event->tenant_id);
-        } catch (QuotaExceededException $e) {
-            return back()
-                ->with('error', $e->getMessage())
-                ->withErrors(['template_id' => $e->getMessage(), 'quota' => $e->getMessage()]);
-        }
-
-        if (! $template->currentVersion) {
-            return back()->with('error', 'Template belum memiliki versi yang diterbitkan.');
-        }
-
-        $invitation = $event->primaryInvitation;
-        if (! $invitation) {
-            $invitation = $event->invitations()->create([
-                'title' => $event->name,
-                'slug' => $event->slug,
-                'template_version_id' => $template->currentVersion->id,
-                'content' => [],
-                'is_published' => false,
-            ]);
-        } else {
-            $invitation->update([
-                'template_version_id' => $template->currentVersion->id,
-            ]);
-        }
 
         return redirect()
             ->route('app.events.invitation.customize', $event)
-            ->with('success', "Template '{$template->name}' berhasil dipilih.");
+            ->with('info', 'Pemilihan template sedang dinonaktifkan sementara untuk pembaruan sistem template.');
     }
 
     public function updateContent(UpdateInvitationContentRequest $request, Event $event): RedirectResponse
@@ -207,43 +167,34 @@ class InvitationCustomizationController extends Controller
             ->with('success', "Musik '{$track->title}' berhasil diunggah dan dipilih.");
     }
 
-    public function preview(Request $request, Event $event, TemplateTokenService $tokenService): View
+    public function preview(Request $request, Event $event, InvitationRenderer $renderer): View
     {
         Gate::authorize('view', $event);
 
-        $event->load(['primaryInvitation.templateVersion', 'sessions']);
+        $event->load(['primaryInvitation', 'sessions']);
         $invitation = $event->primaryInvitation;
-        $version = $invitation?->templateVersion;
 
         $width = in_array((int) $request->input('width', 390), [360, 390], true)
             ? (int) $request->input('width', 390)
             : 390;
 
         $content = $invitation?->content ?? [];
-        $tokenData = array_replace_recursive($content, [
-            'event' => array_merge($content['event'] ?? [], [
-                'title' => $content['event']['title'] ?? $event->name,
-                'starts_at' => $content['event']['starts_at'] ?? ($event->starts_at?->toIso8601String() ?? ''),
-            ]),
-            'guest' => [
-                'name' => 'Tamu Undangan',
-            ],
-        ]);
-
-        $renderedHtml = $version
-            ? $tokenService->replaceTokens($version->sanitizedHtml(), $tokenData)
-            : '';
-        $renderedCss = $version ? $version->sanitizedCss() : '';
+        $rendered = $invitation ? $renderer->render($invitation) : [
+            'html' => '',
+            'css' => '',
+            'token_data' => [],
+            'music' => $content['music'] ?? null,
+        ];
 
         return view('app.invitations.preview', [
             'event' => $event,
             'invitation' => $invitation,
-            'version' => $version,
+            'version' => null,
             'width' => $width,
-            'renderedHtml' => $renderedHtml,
-            'renderedCss' => $renderedCss,
-            'tokenData' => $tokenData,
-            'music' => $content['music'] ?? null,
+            'renderedHtml' => $rendered['html'] ?? '',
+            'renderedCss' => $rendered['css'] ?? '',
+            'tokenData' => $rendered['token_data'] ?? [],
+            'music' => $rendered['music'] ?? ($content['music'] ?? null),
         ]);
     }
 }
