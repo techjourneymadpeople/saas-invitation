@@ -183,4 +183,41 @@ class AiInvitationCustomizerTest extends TestCase
         $this->post(route('app.events.invitation.generate-ai', $eventB), ['font' => 'Serif'])->assertForbidden();
         $this->post(route('app.events.invitation.revise-ai', $eventB), ['instruction' => 'Ubah warna'])->assertForbidden();
     }
+
+    public function test_ai_generation_quota_is_enforced_per_plan(): void
+    {
+        $this->seed(\Database\Seeders\PlanSeeder::class);
+
+        ['user' => $user, 'tenant' => $tenant] = $this->createTenantWithUser();
+        $this->actingAsTenant($user, $tenant);
+
+        $template = $this->createPublishedMasterTemplate('starter-tpl', false);
+        $premiumTemplate = $this->createPublishedMasterTemplate('premium-tpl', true);
+
+        $event = Event::create([
+            'name' => 'Acara Kuota AI',
+            'type' => EventType::Wedding,
+            'slug' => 'acara-kuota-ai',
+            'timezone' => 'Asia/Jakarta',
+            'status' => EventStatus::Draft,
+        ]);
+
+        // Starter-free ditolak memilih template premium
+        $this->post(route('app.events.invitation.template', $event), [
+            'template_id' => $premiumTemplate->id,
+        ])->assertSessionHasErrors(['template_id', 'quota']);
+
+        $invitation = $event->invitations()->create([
+            'title' => 'Undangan Kuota AI',
+            'slug' => 'undangan-kuota-ai',
+            'template_version_id' => $template->current_version_id,
+            'ai_generations_used' => 3, // starter-free limit = 3
+        ]);
+
+        $this->post(route('app.events.invitation.generate-ai', $event), ['font' => 'Serif'])
+            ->assertSessionHasErrors(['quota']);
+
+        $this->post(route('app.events.invitation.revise-ai', $event), ['instruction' => 'Ubah warna'])
+            ->assertSessionHasErrors(['quota']);
+    }
 }

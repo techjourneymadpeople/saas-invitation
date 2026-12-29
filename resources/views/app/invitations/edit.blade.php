@@ -279,7 +279,10 @@
                             />
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[11px] text-slate-500">
-                                    Total generate/revisi AI terpakai: <strong>{{ $invitation->ai_generations_used ?? 0 }}</strong>
+                                    Total AI terpakai: <strong>{{ $invitation->ai_generations_used ?? 0 }}</strong>
+                                    @if (isset($remainingAiQuota))
+                                        &bull; Sisa kuota: <strong>{{ $remainingAiQuota }}</strong>
+                                    @endif
                                 </span>
                                 <x-button type="submit" variant="gradient" size="sm" ::disabled="generating">
                                     <span x-show="!generating">Generate Undangan dengan AI</span>

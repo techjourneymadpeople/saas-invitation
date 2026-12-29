@@ -27,7 +27,7 @@ use Illuminate\View\View;
 
 class InvitationCustomizationController extends Controller
 {
-    public function edit(Event $event, InvitationPublishService $publishService): View
+    public function edit(Event $event, InvitationPublishService $publishService, QuotaService $quotaService): View
     {
         Gate::authorize('update', $event);
 
@@ -54,6 +54,7 @@ class InvitationCustomizationController extends Controller
             'fields' => $fields,
             'musicTracks' => $musicTracks,
             'publishMissing' => $publishService->validateCompleteness($event, $invitation),
+            'remainingAiQuota' => $invitation ? $quotaService->remainingAiGenerations($invitation) : null,
         ]);
     }
 
@@ -104,6 +105,7 @@ class InvitationCustomizationController extends Controller
         GenerateInvitationWithAiRequest $request,
         Event $event,
         AiInvitationService $aiInvitationService,
+        QuotaService $quotaService,
     ): RedirectResponse {
         Gate::authorize('update', $event);
 
@@ -113,7 +115,12 @@ class InvitationCustomizationController extends Controller
         }
 
         try {
+            $quotaService->ensureCanUseAiGeneration($invitation);
             $aiInvitationService->generateFromTemplate($invitation, $request->validated());
+        } catch (QuotaExceededException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->withErrors(['quota' => $e->getMessage()]);
         } catch (AiProviderException|\Throwable $e) {
             return back()->with('error', "Gagal generate undangan dengan AI: {$e->getMessage()}");
         }
@@ -127,6 +134,7 @@ class InvitationCustomizationController extends Controller
         ReviseInvitationWithAiRequest $request,
         Event $event,
         AiInvitationService $aiInvitationService,
+        QuotaService $quotaService,
     ): RedirectResponse {
         Gate::authorize('update', $event);
 
@@ -136,7 +144,12 @@ class InvitationCustomizationController extends Controller
         }
 
         try {
+            $quotaService->ensureCanUseAiGeneration($invitation);
             $aiInvitationService->reviseByChat($invitation, $request->validated('instruction'));
+        } catch (QuotaExceededException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->withErrors(['quota' => $e->getMessage()]);
         } catch (AiProviderException|\Throwable $e) {
             return back()->with('error', "Gagal merevisi undangan dengan AI: {$e->getMessage()}");
         }

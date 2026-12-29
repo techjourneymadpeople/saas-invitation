@@ -166,6 +166,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->ip().'|'.(string) $request->route('slug'));
         });
 
+        RateLimiter::for('ai-customize', function (Request $request) {
+            return Limit::perMinute(10)->by(($request->user()?->id ?: $request->ip()).'|'.(string) $request->route('event'));
+        });
+
         $invalidateMarketing = function (): void {
             app(MarketingCacheService::class)->invalidateAll();
         };

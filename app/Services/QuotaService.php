@@ -6,6 +6,7 @@ use App\Enums\EventStatus;
 use App\Exceptions\QuotaExceededException;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Models\Invitation;
 use App\Models\MediaFile;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -192,5 +193,40 @@ class QuotaService
                 "Fitur QR Check-in tidak tersedia pada paket '{$plan->name}'. Silakan tingkatkan paket Anda."
             );
         }
+    }
+
+    public function ensureCanUseAiGeneration(Invitation $invitation): void
+    {
+        $plan = $this->resolveActivePlan((int) $invitation->tenant_id);
+        if (! $plan) {
+            throw new QuotaExceededException('Paket langganan belum tersedia. Hubungi administrator.');
+        }
+
+        $maxAi = $plan->limit('ai_generations_per_invitation');
+        if ($maxAi === null || (int) $maxAi < 0) {
+            return;
+        }
+
+        $used = (int) $invitation->ai_generations_used;
+        if ($used >= (int) $maxAi) {
+            throw new QuotaExceededException(
+                "Kuota generate/revisi AI paket '{$plan->name}' untuk undangan ini sudah habis ({$used}/{$maxAi}). Silakan tingkatkan paket Anda."
+            );
+        }
+    }
+
+    public function remainingAiGenerations(Invitation $invitation): ?int
+    {
+        $plan = $this->resolveActivePlan((int) $invitation->tenant_id);
+        if (! $plan) {
+            return 0;
+        }
+
+        $maxAi = $plan->limit('ai_generations_per_invitation');
+        if ($maxAi === null || (int) $maxAi < 0) {
+            return null;
+        }
+
+        return max(0, (int) $maxAi - (int) $invitation->ai_generations_used);
     }
 }
