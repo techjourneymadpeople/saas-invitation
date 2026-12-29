@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TemplateCategoryController;
+use App\Http\Controllers\Admin\TemplateController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VisitorReportController;
@@ -187,6 +188,38 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
         Route::post('ai-providers/{aiProvider}/test', [AiProviderController::class, 'test'])->name('admin.ai-providers.test');
         Route::delete('ai-providers/{aiProvider}', [AiProviderController::class, 'destroy'])->name('admin.ai-providers.destroy');
     });
+
+    // Master Template & AI Template Studio
+    Route::get('templates', [TemplateController::class, 'index'])
+        ->middleware(['role_or_permission:super-admin|template-access|template-builder'])
+        ->name('admin.templates.index');
+    Route::get('templates/create', [TemplateController::class, 'create'])
+        ->middleware(['role_or_permission:super-admin|template-create'])
+        ->name('admin.templates.create');
+    Route::post('templates', [TemplateController::class, 'store'])
+        ->middleware(['role_or_permission:super-admin|template-create'])
+        ->name('admin.templates.store');
+    Route::get('templates/{template}/edit', [TemplateController::class, 'edit'])
+        ->middleware(['role_or_permission:super-admin|template-update|template-access'])
+        ->name('admin.templates.edit');
+    Route::put('templates/{template}', [TemplateController::class, 'update'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.update');
+    Route::post('templates/{template}/revise-ai', [TemplateController::class, 'reviseWithAi'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.revise-ai');
+    Route::get('templates/{template}/preview', [TemplateController::class, 'preview'])
+        ->middleware(['role_or_permission:super-admin|template-access|template-update'])
+        ->name('admin.templates.preview');
+    Route::post('templates/{template}/publish', [TemplateController::class, 'publish'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.publish');
+    Route::post('templates/{template}/archive', [TemplateController::class, 'archive'])
+        ->middleware(['role_or_permission:super-admin|template-update'])
+        ->name('admin.templates.archive');
+    Route::delete('templates/{template}', [TemplateController::class, 'destroy'])
+        ->middleware(['role_or_permission:super-admin|template-delete'])
+        ->name('admin.templates.destroy');
 
     // Kategori & Gaya Desain Template (Dinamis)
     Route::get('template-categories', [TemplateCategoryController::class, 'index'])

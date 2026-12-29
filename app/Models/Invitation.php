@@ -107,6 +107,14 @@ class Invitation extends Model
     }
 
     /**
+     * Versi template tertentu yang dipakai oleh undangan ini.
+     */
+    public function templateVersion(): BelongsTo
+    {
+        return $this->belongsTo(TemplateVersion::class, 'template_version_id');
+    }
+
+    /**
      * Pilihan tema berbasis teks sementara.
      *
      * @return array<string, string>
