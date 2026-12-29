@@ -40,6 +40,8 @@ Route::prefix('app')
         Route::get('events/{event}/invitation/customize', [InvitationCustomizationController::class, 'edit'])->name('events.invitation.customize');
         Route::post('events/{event}/invitation/template', [InvitationCustomizationController::class, 'selectTemplate'])->name('events.invitation.template');
         Route::put('events/{event}/invitation/content', [InvitationCustomizationController::class, 'updateContent'])->name('events.invitation.content');
+        Route::post('events/{event}/invitation/generate-ai', [InvitationCustomizationController::class, 'generateWithAi'])->name('events.invitation.generate-ai');
+        Route::post('events/{event}/invitation/revise-ai', [InvitationCustomizationController::class, 'reviseWithAi'])->name('events.invitation.revise-ai');
         Route::post('events/{event}/invitation/music', [InvitationCustomizationController::class, 'uploadMusic'])->name('events.invitation.music');
         Route::get('events/{event}/invitation/preview', [InvitationCustomizationController::class, 'preview'])->name('events.invitation.preview');
 

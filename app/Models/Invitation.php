@@ -27,6 +27,11 @@ class Invitation extends Model
         'title',
         'slug',
         'content',
+        'custom_html',
+        'custom_css',
+        'ai_preferences',
+        'ai_chat_history',
+        'ai_generations_used',
         'is_published',
         'preview_token',
         'preview_expires_at',
@@ -42,6 +47,9 @@ class Invitation extends Model
         return [
             'template_version_id' => 'integer',
             'content' => 'array',
+            'ai_preferences' => 'array',
+            'ai_chat_history' => 'array',
+            'ai_generations_used' => 'integer',
             'is_published' => 'boolean',
             'preview_expires_at' => 'datetime',
         ];

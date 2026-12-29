@@ -140,9 +140,11 @@ class InvitationRenderer
         $invitation->loadMissing([
             'event' => fn ($q) => $q->withoutGlobalScopes(),
             'event.sessions' => fn ($q) => $q->withoutGlobalScopes(),
+            'templateVersion.template',
         ]);
 
         $event = $invitation->event;
+        $version = $invitation->templateVersion;
         $content = $invitation->content ?? [];
 
         $tokenData = array_replace_recursive($content, [
@@ -155,7 +157,16 @@ class InvitationRenderer
             ],
         ]);
 
-        $compiledHtml = '';
+        $hasCustomAi = trim((string) $invitation->custom_html) !== '';
+        $rawHtml = $hasCustomAi
+            ? $this->sanitizer->sanitizeHtml((string) $invitation->custom_html)
+            : ($version ? $version->sanitizedHtml() : '');
+        $rawCss = $hasCustomAi
+            ? $this->sanitizer->sanitizeCss((string) ($invitation->custom_css ?? ''))
+            : ($version ? $version->sanitizedCss() : '');
+
+        $compiledHtml = $this->tokenService->replaceTokens($rawHtml, $tokenData);
+        $compiledHtml = str_replace(e(self::GUEST_NAME_PLACEHOLDER), self::GUEST_NAME_PLACEHOLDER, $compiledHtml);
 
         $approvedWishes = $event
             ? Wish::withoutGlobalScopes()
@@ -196,7 +207,7 @@ class InvitationRenderer
         return [
             'driver' => 'html',
             'html' => $compiledHtml,
-            'css' => '',
+            'css' => $rawCss,
             'public_prefix' => null,
             'pack_css_urls' => [],
             'pack_js_urls' => [],
@@ -207,7 +218,7 @@ class InvitationRenderer
             'sessions' => $event ? $event->sessions : collect(),
             'approved_wishes' => $approvedWishes,
             'gift_accounts' => $giftAccounts,
-            'template_thumbnail_url' => null,
+            'template_thumbnail_url' => $version?->template?->thumbnail_url,
         ];
     }
 

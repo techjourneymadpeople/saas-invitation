@@ -2,12 +2,19 @@
 
 namespace App\Http\Controllers\App;
 
+use App\Enums\TemplateStatus;
+use App\Exceptions\AiProviderException;
 use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\App\GenerateInvitationWithAiRequest;
+use App\Http\Requests\App\ReviseInvitationWithAiRequest;
+use App\Http\Requests\App\SelectInvitationTemplateRequest;
 use App\Http\Requests\App\UpdateInvitationContentRequest;
 use App\Http\Requests\App\UploadInvitationMusicRequest;
 use App\Models\Event;
 use App\Models\MusicTrack;
+use App\Models\Template;
+use App\Services\AiInvitationService;
 use App\Services\InvitationPublishService;
 use App\Services\InvitationRenderer;
 use App\Services\MediaService;
@@ -24,17 +31,21 @@ class InvitationCustomizationController extends Controller
     {
         Gate::authorize('update', $event);
 
-        $event->load(['primaryInvitation', 'sessions']);
+        $event->load(['primaryInvitation.templateVersion.template', 'sessions']);
         $invitation = $event->primaryInvitation;
 
-        $templates = collect();
+        $templates = Template::where('status', TemplateStatus::Published)
+            ->whereNotNull('current_version_id')
+            ->with('currentVersion')
+            ->orderBy('name')
+            ->get();
 
         $musicTracks = MusicTrack::availableForTenant((int) $event->tenant_id)
             ->orderByRaw('tenant_id IS NULL DESC')
             ->orderBy('title')
             ->get();
 
-        $fields = [];
+        $fields = $invitation?->templateVersion?->fields ?? [];
 
         return view('app.invitations.edit', [
             'event' => $event,
@@ -43,17 +54,96 @@ class InvitationCustomizationController extends Controller
             'fields' => $fields,
             'musicTracks' => $musicTracks,
             'publishMissing' => $publishService->validateCompleteness($event, $invitation),
-            'templateSystemDisabled' => true,
         ]);
     }
 
-    public function selectTemplate(Request $request, Event $event): RedirectResponse
-    {
+    public function selectTemplate(
+        SelectInvitationTemplateRequest $request,
+        Event $event,
+        QuotaService $quotaService,
+    ): RedirectResponse {
         Gate::authorize('update', $event);
+
+        $template = Template::where('status', TemplateStatus::Published)
+            ->with('currentVersion')
+            ->findOrFail($request->integer('template_id'));
+
+        try {
+            $quotaService->ensureCanUseTemplate($template, (int) $event->tenant_id);
+        } catch (QuotaExceededException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->withErrors(['template_id' => $e->getMessage(), 'quota' => $e->getMessage()]);
+        }
+
+        if (! $template->currentVersion) {
+            return back()->with('error', 'Template belum memiliki versi yang diterbitkan.');
+        }
+
+        $invitation = $event->primaryInvitation;
+        if (! $invitation) {
+            $invitation = $event->invitations()->create([
+                'title' => $event->name,
+                'slug' => $event->slug,
+                'template_version_id' => $template->currentVersion->id,
+                'content' => [],
+                'is_published' => false,
+            ]);
+        } else {
+            $invitation->update([
+                'template_version_id' => $template->currentVersion->id,
+            ]);
+        }
 
         return redirect()
             ->route('app.events.invitation.customize', $event)
-            ->with('info', 'Pemilihan template sedang dinonaktifkan sementara untuk pembaruan sistem template.');
+            ->with('success', "Template '{$template->name}' berhasil dipilih.");
+    }
+
+    public function generateWithAi(
+        GenerateInvitationWithAiRequest $request,
+        Event $event,
+        AiInvitationService $aiInvitationService,
+    ): RedirectResponse {
+        Gate::authorize('update', $event);
+
+        $invitation = $event->primaryInvitation;
+        if (! $invitation) {
+            abort(404);
+        }
+
+        try {
+            $aiInvitationService->generateFromTemplate($invitation, $request->validated());
+        } catch (AiProviderException|\Throwable $e) {
+            return back()->with('error', "Gagal generate undangan dengan AI: {$e->getMessage()}");
+        }
+
+        return redirect()
+            ->route('app.events.invitation.customize', $event)
+            ->with('success', 'Desain undangan berhasil di-generate AI! Silakan cek preview atau lakukan revisi lewat chat.');
+    }
+
+    public function reviseWithAi(
+        ReviseInvitationWithAiRequest $request,
+        Event $event,
+        AiInvitationService $aiInvitationService,
+    ): RedirectResponse {
+        Gate::authorize('update', $event);
+
+        $invitation = $event->primaryInvitation;
+        if (! $invitation) {
+            abort(404);
+        }
+
+        try {
+            $aiInvitationService->reviseByChat($invitation, $request->validated('instruction'));
+        } catch (AiProviderException|\Throwable $e) {
+            return back()->with('error', "Gagal merevisi undangan dengan AI: {$e->getMessage()}");
+        }
+
+        return redirect()
+            ->route('app.events.invitation.customize', $event)
+            ->with('success', 'Perubahan dari chat AI berhasil diterapkan.');
     }
 
     public function updateContent(UpdateInvitationContentRequest $request, Event $event): RedirectResponse

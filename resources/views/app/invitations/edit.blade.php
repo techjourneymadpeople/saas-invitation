@@ -19,9 +19,52 @@
         <!-- Kolom Kiri: Pilih Template & Form Otomatis dari Fields -->
         <div class="lg:col-span-2 space-y-6">
             <x-card title="1. Pilih Template">
-                <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                    Pemilihan template sedang dinonaktifkan sementara karena sistem template sedang diperbarui. Anda tetap dapat mengatur galeri foto pre-wedding dan musik latar di bawah ini.
-                </div>
+                @if ($templates->isEmpty())
+                    <p class="text-sm text-slate-500">Belum ada template yang diterbitkan oleh admin platform.</p>
+                @else
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        @foreach ($templates as $tpl)
+                            @php
+                                $isSelected = $invitation && (int) $invitation->template_version_id === (int) $tpl->current_version_id;
+                            @endphp
+                            <div class="rounded-2xl border p-4 flex flex-col justify-between gap-3 {{ $isSelected ? 'border-[#00B7FF] bg-[#00B7FF]/5 ring-2 ring-[#00B7FF]/20' : 'border-slate-200 bg-white' }}">
+                                <div class="flex items-start gap-3">
+                                    @if ($tpl->thumbnail_url)
+                                        <img src="{{ $tpl->thumbnail_url }}" alt="{{ $tpl->name }}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" loading="lazy">
+                                    @endif
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <p class="font-bold text-sm text-slate-900 truncate">{{ $tpl->name }}</p>
+                                            @if ($tpl->is_premium)
+                                                <x-badge variant="warning">Premium</x-badge>
+                                            @endif
+                                        </div>
+                                        <p class="text-xs text-slate-500">
+                                            {{ $tpl->categoryLabel() }}
+                                            @if ($tpl->designStyleLabel())
+                                                &bull; {{ $tpl->designStyleLabel() }}
+                                            @endif
+                                            &bull; v{{ $tpl->currentVersion?->version ?? 1 }}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <form method="POST" action="{{ route('app.events.invitation.template', $event) }}">
+                                    @csrf
+                                    <input type="hidden" name="template_id" value="{{ $tpl->id }}">
+                                    <x-button
+                                        type="submit"
+                                        size="sm"
+                                        variant="{{ $isSelected ? 'primary' : 'secondary' }}"
+                                        class="w-full justify-center"
+                                    >
+                                        {{ $isSelected ? 'Template Aktif' : 'Gunakan Template' }}
+                                    </x-button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </x-card>
 
             <x-card title="2. Isi Data Undangan &amp; Musik Latar">
@@ -196,6 +239,114 @@
                     </form>
                 @endif
             </x-card>
+
+            @if ($invitation?->templateVersion)
+                <x-card title="3. Generate AI (Font &amp; Warna) + Chat Revisi">
+                    <div
+                        x-data="{ generating: false, revising: false }"
+                        class="space-y-6"
+                    >
+                        <form
+                            @submit="generating = true"
+                            method="POST"
+                            action="{{ route('app.events.invitation.generate-ai', $event) }}"
+                            class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
+                        >
+                            @csrf
+                            <p class="text-xs font-bold text-slate-800">
+                                Generate Desain Undangan dengan Data Acara Anda
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <x-input
+                                    label="Preferensi Font"
+                                    name="font"
+                                    placeholder="mis. Playfair Display &amp; Lato"
+                                    :value="old('font', data_get($invitation->ai_preferences ?? [], 'font', ''))"
+                                />
+                                <x-input
+                                    label="Preferensi Warna"
+                                    name="color_palette"
+                                    placeholder="mis. Hijau sage, cream &amp; aksen emas"
+                                    :value="old('color_palette', data_get($invitation->ai_preferences ?? [], 'color_palette', ''))"
+                                />
+                            </div>
+                            <x-form.textarea
+                                label="Catatan Tambahan untuk AI (Opsional)"
+                                name="notes"
+                                rows="2"
+                                placeholder="mis. Buat suasana hangat, tambahkan kutipan romantis di pembuka."
+                                :value="old('notes', data_get($invitation->ai_preferences ?? [], 'notes', ''))"
+                            />
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] text-slate-500">
+                                    Total generate/revisi AI terpakai: <strong>{{ $invitation->ai_generations_used ?? 0 }}</strong>
+                                </span>
+                                <x-button type="submit" variant="gradient" size="sm" ::disabled="generating">
+                                    <span x-show="!generating">Generate Undangan dengan AI</span>
+                                    <span x-show="generating" x-cloak>AI Sedang Membuat Desain...</span>
+                                </x-button>
+                            </div>
+                        </form>
+
+                        <!-- Live Preview + Chat Revisi -->
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                    Chat Revisi Desain (Tanpa Drag &amp; Drop)
+                                </h3>
+                                <a href="{{ route('app.events.invitation.preview', $event) }}" target="_blank" class="text-xs font-semibold text-[#00B7FF] hover:underline">
+                                    Buka Preview Penuh &rarr;
+                                </a>
+                            </div>
+
+                            @php
+                                $userChat = $invitation->ai_chat_history ?? [];
+                            @endphp
+                            <div class="space-y-2.5 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
+                                @forelse ($userChat as $chat)
+                                    <div class="flex {{ ($chat['role'] ?? 'user') === 'user' ? 'justify-end' : 'justify-start' }}">
+                                        <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed {{ ($chat['role'] ?? 'user') === 'user' ? 'bg-[#00B7FF] text-white' : 'bg-slate-100 text-slate-800' }}">
+                                            {{ $chat['content'] ?? '' }}
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="text-xs text-slate-400">
+                                        Setelah generate, Anda bisa langsung mengetik perubahan yang diinginkan di bawah ini (misal: &ldquo;ubah warna tombol jadi emas&rdquo;).
+                                    </p>
+                                @endforelse
+                            </div>
+
+                            <form
+                                @submit="revising = true"
+                                method="POST"
+                                action="{{ route('app.events.invitation.revise-ai', $event) }}"
+                                class="flex flex-col sm:flex-row gap-2"
+                            >
+                                @csrf
+                                <input
+                                    type="text"
+                                    name="instruction"
+                                    required
+                                    placeholder="Ketik perubahan yang diinginkan, misal: Ubah warna background jadi maroon &amp; besarkan judul..."
+                                    class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-[#00B7FF] focus:outline-none"
+                                >
+                                <x-button type="submit" variant="primary" size="sm" ::disabled="revising">
+                                    <span x-show="!revising">Kirim ke AI</span>
+                                    <span x-show="revising" x-cloak>Memproses...</span>
+                                </x-button>
+                            </form>
+
+                            <div class="rounded-2xl border border-slate-200 bg-slate-100 p-3 flex justify-center">
+                                <iframe
+                                    src="{{ route('app.events.invitation.preview', [$event, 'width' => 390]) }}"
+                                    class="w-full max-w-[390px] h-[560px] rounded-xl border border-slate-300 bg-white shadow-sm"
+                                    title="Live Preview Undangan"
+                                ></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </x-card>
+            @endif
         </div>
 
         <!-- Kolom Kanan: Publikasi & Unggah Musik Sendiri -->

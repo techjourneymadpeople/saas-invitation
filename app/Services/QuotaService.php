@@ -9,6 +9,7 @@ use App\Models\Guest;
 use App\Models\MediaFile;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\Template;
 use App\Support\TenantContext;
 
 class QuotaService
@@ -155,6 +156,25 @@ class QuotaService
         if (($usedBytes + max(0, $incomingBytes)) > $maxBytes) {
             throw new QuotaExceededException(
                 "Kapasitas penyimpanan media paket '{$plan->name}' ({$maxMediaMb} MB) tidak mencukupi. Silakan tingkatkan paket Anda."
+            );
+        }
+    }
+
+    public function ensureCanUseTemplate(Template $template, ?int $tenantId = null): void
+    {
+        if (! $template->is_premium) {
+            return;
+        }
+
+        $plan = $this->resolveActivePlan($tenantId);
+        if (! $plan) {
+            throw new QuotaExceededException('Paket langganan belum tersedia. Hubungi administrator.');
+        }
+
+        $allowed = (bool) $plan->limit('premium_templates', false);
+        if (! $allowed) {
+            throw new QuotaExceededException(
+                "Template premium '{$template->name}' hanya tersedia pada paket berbayar. Silakan tingkatkan paket Anda."
             );
         }
     }
