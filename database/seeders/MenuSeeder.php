@@ -215,6 +215,17 @@ class MenuSeeder extends Seeder
             'is_active' => true,
         ]);
 
+        Menu::create([
+            'section' => 'Konfigurasi Sistem',
+            'title' => 'AI Providers',
+            'route' => 'admin.ai-providers.index',
+            'url' => '/admin/ai-providers',
+            'icon' => '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>',
+            'role' => 'super-admin',
+            'order' => 5,
+            'is_active' => true,
+        ]);
+
         // ==========================================
         // 5. NAVIGASI & FOOTER MARKETING PUBLIK
         // ==========================================

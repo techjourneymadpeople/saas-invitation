@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AiProviderController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -176,6 +177,16 @@ Route::prefix('admin')->middleware(['auth'])->group(function () {
     Route::delete('backups/{fileName}', [BackupController::class, 'destroy'])
         ->middleware(['role_or_permission:super-admin|backup-delete|backup-access'])
         ->name('admin.backups.destroy');
+
+    // Pengaturan AI Providers (Dinamis Multi-Provider, khusus Super Admin)
+    Route::middleware(['role:super-admin'])->group(function () {
+        Route::get('ai-providers', [AiProviderController::class, 'index'])->name('admin.ai-providers.index');
+        Route::post('ai-providers', [AiProviderController::class, 'store'])->name('admin.ai-providers.store');
+        Route::put('ai-providers/{aiProvider}', [AiProviderController::class, 'update'])->name('admin.ai-providers.update');
+        Route::post('ai-providers/{aiProvider}/default', [AiProviderController::class, 'setDefault'])->name('admin.ai-providers.default');
+        Route::post('ai-providers/{aiProvider}/test', [AiProviderController::class, 'test'])->name('admin.ai-providers.test');
+        Route::delete('ai-providers/{aiProvider}', [AiProviderController::class, 'destroy'])->name('admin.ai-providers.destroy');
+    });
 
     // Kategori & Gaya Desain Template (Dinamis)
     Route::get('template-categories', [TemplateCategoryController::class, 'index'])
